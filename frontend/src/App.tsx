@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { lazy, memo, Suspense, useEffect } from 'react'
 import {
   BrowserRouter,
   Link,
@@ -11,17 +11,36 @@ import Cover from './Cover'
 import { AdminGate } from './platform/Gate'
 import { Header } from './platform/Header'
 import { LiquidGlassFilter } from './platform/LiquidGlassFilter'
-import { Login } from './platform/Login'
 import { SiteContext } from './platform/SiteContext'
-import { Voting } from './platform/Voting'
-import { Admin } from './platform/admin/Admin'
-import { AdminLogin } from './platform/admin/AdminLogin'
+import './platform/nomination-frame.css'
+import './platform/nominations.css'
+import './platform/admin/frame-editor.css'
+import './platform/admin/nomination-admin.css'
 import { MusicDock } from './platform/music/MusicDock'
 import type { Season, Session } from './platform/types'
 import { useResource } from './platform/useResource'
 import { ViewportBubbles } from './scene/ViewportBubbles'
 import './platform/platform.css'
 import './platform/bubble-headings.css'
+
+const Login = lazy(() =>
+  import('./platform/Login').then((module) => ({ default: module.Login })),
+)
+const Voting = lazy(() =>
+  import('./platform/Voting').then((module) => ({ default: module.Voting })),
+)
+const Admin = lazy(() =>
+  import('./platform/admin/Admin').then((module) => ({
+    default: module.Admin,
+  })),
+)
+const AdminLogin = lazy(() =>
+  import('./platform/admin/AdminLogin').then((module) => ({
+    default: module.AdminLogin,
+  })),
+)
+const SiteBubbles = memo(ViewportBubbles)
+const SiteMusic = memo(MusicDock)
 
 function Site() {
   const home = useMatch('/')
@@ -58,35 +77,37 @@ function Site() {
     <SiteContext.Provider value={{ session, season }}>
       <LiquidGlassFilter />
       <Header />
-      <Routes>
-        <Route index element={<Cover />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-        <Route path="/nominations" element={<Voting />} />
-        <Route path="/nominations/:id" element={<Voting />} />
-        <Route
-          path="/results"
-          element={<Navigate to="/admin/results" replace />}
-        />
-        <Route element={<AdminGate />}>
-          <Route path="/admin/*" element={<Admin />} />
-        </Route>
-        <Route
-          path="*"
-          element={
-            <main className="page">
-              <section className="panel stack">
-                <h1>Страница не найдена</h1>
-                <Link className="button button--light" to="/">
-                  На главную
-                </Link>
-              </section>
-            </main>
-          }
-        />
-      </Routes>
-      {showMusicAndBubbles && <ViewportBubbles />}
-      {showMusicAndBubbles && <MusicDock />}
+      <Suspense fallback={null}>
+        <Routes>
+          <Route index element={<Cover />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/nominations" element={<Voting />} />
+          <Route path="/nominations/:id" element={<Voting />} />
+          <Route
+            path="/results"
+            element={<Navigate to="/admin/results" replace />}
+          />
+          <Route element={<AdminGate />}>
+            <Route path="/admin/*" element={<Admin />} />
+          </Route>
+          <Route
+            path="*"
+            element={
+              <main className="page">
+                <section className="panel stack">
+                  <h1>Страница не найдена</h1>
+                  <Link className="button button--light" to="/">
+                    На главную
+                  </Link>
+                </section>
+              </main>
+            }
+          />
+        </Routes>
+      </Suspense>
+      {showMusicAndBubbles && <SiteBubbles />}
+      {showMusicAndBubbles && <SiteMusic />}
     </SiteContext.Provider>
   )
 }

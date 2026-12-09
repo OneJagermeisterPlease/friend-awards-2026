@@ -1,4 +1,6 @@
 import { Canvas, extend, useThree } from '@react-three/fiber'
+import { useEffect, useMemo } from 'react'
+import { MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 const RoundedBox = extend(RoundedBoxGeometry)
@@ -8,7 +10,37 @@ function PlayerHousing({ playing }: { playing: boolean }) {
   const { width, height } = useThree((state) => state.size)
   const controlWidth = (width - 24) / keys.length
   const controlsY = -height / 2 + 32
-  if (width < 80 || height < 50) return null
+  const visible = width >= 80 && height >= 50
+  const controls = useMemo(
+    () =>
+      visible
+        ? {
+            back: new RoundedBoxGeometry(controlWidth - 8, 35, 7, 4, 3.4),
+            front: new RoundedBoxGeometry(controlWidth - 11, 30, 8, 4, 4),
+            backMaterial: new MeshStandardMaterial({
+              color: '#3d7496',
+              roughness: 0.37,
+            }),
+            frontMaterial: new MeshPhysicalMaterial({
+              color: '#b9ecf8',
+              roughness: 0.33,
+              metalness: 0.18,
+              clearcoat: 0.55,
+            }),
+          }
+        : null,
+    [controlWidth, visible],
+  )
+
+  useEffect(
+    () => () => {
+      if (!controls) return
+      Object.values(controls).forEach((resource) => resource.dispose())
+    },
+    [controls],
+  )
+
+  if (!controls) return null
 
   return (
     <>
@@ -47,21 +79,29 @@ function PlayerHousing({ playing }: { playing: boolean }) {
             15,
           ]}
         >
-          <mesh position={[0, -0.5, 0]}>
-            <RoundedBox args={[controlWidth - 8, 35, 7, 4, 3.4]} />
-            <meshStandardMaterial color="#3d7496" roughness={0.37} />
-          </mesh>
-          <mesh position={[-0.8, 1, 5]}>
-            <RoundedBox args={[controlWidth - 11, 30, 8, 4, 4]} />
-            <meshPhysicalMaterial
-              color={
-                index === 1 ? (playing ? '#a4e266' : '#ccf57c') : '#b9ecf8'
-              }
-              roughness={0.33}
-              metalness={0.18}
-              clearcoat={0.55}
+          <mesh
+            position={[0, -0.5, 0]}
+            geometry={controls.back}
+            material={controls.backMaterial}
+            dispose={null}
+          />
+          {index === 1 ? (
+            <mesh position={[-0.8, 1, 5]} geometry={controls.front}>
+              <meshPhysicalMaterial
+                color={playing ? '#a4e266' : '#ccf57c'}
+                roughness={0.33}
+                metalness={0.18}
+                clearcoat={0.55}
+              />
+            </mesh>
+          ) : (
+            <mesh
+              position={[-0.8, 1, 5]}
+              geometry={controls.front}
+              material={controls.frontMaterial}
+              dispose={null}
             />
-          </mesh>
+          )}
         </group>
       ))}
     </>

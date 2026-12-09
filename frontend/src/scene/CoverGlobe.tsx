@@ -1,4 +1,11 @@
-import { lazy, Suspense, useCallback, useState, type PointerEvent } from 'react'
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+  type PointerEvent,
+} from 'react'
 import globePoster from '../assets/globe-still.webp'
 import { SceneBoundary } from './SceneBoundary'
 import { useReducedMotion } from './useReducedMotion'
@@ -35,7 +42,11 @@ function InteractiveGlobe() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
   )
-  const [mouse, setMouse] = useState(restingPoint)
+  const mouse = useRef(restingPoint)
+  const redraw = useRef<(() => void) | null>(null)
+  const registerRedraw = useCallback((render: (() => void) | null) => {
+    redraw.current = render
+  }, [])
   const ready = status === 'ready'
   const markReady = useCallback(() => setStatus('ready'), [])
   const markUnavailable = useCallback(() => setStatus('unavailable'), [])
@@ -43,14 +54,16 @@ function InteractiveGlobe() {
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!ready || event.pointerType === 'touch') return
     const rect = event.currentTarget.getBoundingClientRect()
-    setMouse({
+    mouse.current = {
       x: (2 * (event.clientX - rect.left)) / rect.width - 1,
       y: (2 * (event.clientY - rect.top)) / rect.height - 1,
-    })
+    }
+    redraw.current?.()
   }
 
   function reset() {
-    setMouse(restingPoint)
+    mouse.current = restingPoint
+    redraw.current?.()
   }
 
   return (
@@ -70,6 +83,7 @@ function InteractiveGlobe() {
             <Suspense fallback={null}>
               <GlobeScene
                 mouse={mouse}
+                registerRedraw={registerRedraw}
                 onReady={markReady}
                 onUnavailable={markUnavailable}
               />

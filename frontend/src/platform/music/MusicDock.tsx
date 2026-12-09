@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useEffectEvent,
   useRef,
@@ -52,6 +53,8 @@ export function MusicDock() {
   const attempt = useRef(0)
   const playButton = useRef<HTMLButtonElement>(null)
   const recentSkips = useRef<{ step: number; time: number }[]>([])
+  const modelReady = useCallback(() => setModel('ready'), [])
+  const modelUnavailable = useCallback(() => setModel('unavailable'), [])
   const bonusPlaylist = useResource<BonusTrack[]>(
     bonus ? bonusPlaylistUrl : null,
   )
@@ -230,12 +233,9 @@ export function MusicDock() {
       <div className="music-device" data-model={model}>
         <div className="music-device__model" aria-hidden="true">
           {model !== 'unavailable' && (
-            <SceneBoundary onFailure={() => setModel('unavailable')}>
+            <SceneBoundary onFailure={modelUnavailable}>
               <Suspense fallback={null}>
-                <PlayerScene
-                  playing={playing}
-                  onReady={() => setModel('ready')}
-                />
+                <PlayerScene playing={playing} onReady={modelReady} />
               </Suspense>
             </SceneBoundary>
           )}

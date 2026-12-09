@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { formatDate } from './eventTime'
 import { useSite } from './SiteContext'
 
@@ -46,9 +46,17 @@ function Countdown({
   endsAt: number
 }) {
   const [timestamp, setTimestamp] = useState(() => performance.now())
+  const tick = useEffectEvent(() => {
+    const now = performance.now()
+    setTimestamp((previous) => {
+      const before = Math.max(0, Math.ceil((endsAt - previous) / 1000))
+      const next = Math.max(0, Math.ceil((endsAt - now) / 1000))
+      return before === next ? previous : now
+    })
+  })
 
   useEffect(() => {
-    const timer = window.setInterval(() => setTimestamp(performance.now()), 250)
+    const timer = window.setInterval(() => tick(), 250)
     return () => window.clearInterval(timer)
   }, [])
 

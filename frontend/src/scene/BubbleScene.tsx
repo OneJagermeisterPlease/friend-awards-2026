@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Group, Mesh } from 'three'
-import { bubbleFragmentShader, bubbleVertexShader } from './bubbleShader'
+import { createBubbleResources } from './bubbleResources'
 import { BubbleSplash } from './BubbleSplash'
 
 const starts = [
@@ -44,6 +44,9 @@ function BubbleField() {
   const shells = useRef<(Mesh | null)[]>([])
   const splashes = useRef<(Group | null)[]>([])
   const viewport = useRef({ width: 0, height: 0 })
+  const resources = useMemo(() => createBubbleResources(), [])
+
+  useEffect(() => () => resources.dispose(), [resources])
 
   useFrame((_, delta) => {
     const elapsed = Math.min(delta, 0.04)
@@ -132,22 +135,17 @@ function BubbleField() {
         ref={(mesh) => {
           shells.current[index] = mesh
         }}
-      >
-        <sphereGeometry args={[1, 32, 24]} />
-        <shaderMaterial
-          vertexShader={bubbleVertexShader}
-          fragmentShader={bubbleFragmentShader}
-          transparent
-          depthWrite={false}
-        />
-      </mesh>
+        geometry={resources.shell}
+        material={resources.material}
+        dispose={null}
+      />
       <group
         ref={(group) => {
           splashes.current[index] = group
         }}
         visible={false}
       >
-        <BubbleSplash />
+        <BubbleSplash resources={resources.splash} />
       </group>
     </group>
   ))

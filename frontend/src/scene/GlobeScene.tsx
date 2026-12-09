@@ -1,12 +1,13 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { memo, useEffect, useRef } from 'react'
+import { memo, useEffect, useRef, type RefObject } from 'react'
 import type { Group } from 'three'
 import WebGL from 'three/addons/capabilities/WebGL.js'
 import { glassFragmentShader, glassVertexShader } from './glassShader'
 import { HedgehogGarden } from './HedgehogGarden'
 
 type GlobeSceneProps = {
-  mouse: { x: number; y: number }
+  mouse: RefObject<{ x: number; y: number }>
+  registerRedraw: (redraw: (() => void) | null) => void
   onReady: () => void
   onUnavailable: () => void
 }
@@ -53,26 +54,40 @@ const GlobeBody = memo(function GlobeBody() {
 
 function SceneContent({
   mouse,
+  registerRedraw,
   onUnavailable,
-}: Pick<GlobeSceneProps, 'mouse' | 'onUnavailable'>) {
+}: Pick<GlobeSceneProps, 'mouse' | 'registerRedraw' | 'onUnavailable'>) {
   const sceneRef = useRef<Group>(null)
   const canvas = useThree((state) => state.gl.domElement)
+  const invalidate = useThree((state) => state.invalidate)
 
   useEffect(() => {
+    registerRedraw(invalidate)
     canvas.addEventListener('webglcontextlost', onUnavailable)
-    return () => canvas.removeEventListener('webglcontextlost', onUnavailable)
-  }, [canvas, onUnavailable])
+    return () => {
+      registerRedraw(null)
+      canvas.removeEventListener('webglcontextlost', onUnavailable)
+    }
+  }, [canvas, invalidate, registerRedraw, onUnavailable])
 
   useFrame(() => {
     const current = sceneRef.current
     if (!current) return
 
-    current.rotation.x +=
-      (-mouse.y * MAX_ROTATION_X - current.rotation.x) * DAMPING
-    current.rotation.y +=
-      (mouse.x * MAX_ROTATION_Y - current.rotation.y) * DAMPING
-    current.rotation.z +=
-      (mouse.x * MAX_ROTATION_Z - current.rotation.z) * DAMPING
+    const targetX = -mouse.current.y * MAX_ROTATION_X
+    const targetY = mouse.current.x * MAX_ROTATION_Y
+    const targetZ = mouse.current.x * MAX_ROTATION_Z
+    current.rotation.x += (targetX - current.rotation.x) * DAMPING
+    current.rotation.y += (targetY - current.rotation.y) * DAMPING
+    current.rotation.z += (targetZ - current.rotation.z) * DAMPING
+    if (
+      Math.abs(targetX - current.rotation.x) +
+        Math.abs(targetY - current.rotation.y) +
+        Math.abs(targetZ - current.rotation.z) >
+      0.0000001
+    ) {
+      invalidate()
+    }
   })
 
   return (
@@ -85,6 +100,7 @@ function SceneContent({
 
 export default function GlobeScene({
   mouse,
+  registerRedraw,
   onReady,
   onUnavailable,
 }: GlobeSceneProps) {
@@ -100,7 +116,7 @@ export default function GlobeScene({
       aria-hidden="true"
       camera={{ position: [0.2, 0.8, 5.85], fov: 40 }}
       dpr={[1, 1.5]}
-      frameloop="always"
+      frameloop="demand"
       gl={{ alpha: true, antialias: true }}
       onCreated={onReady}
       onError={onUnavailable}
@@ -108,7 +124,11 @@ export default function GlobeScene({
       <hemisphereLight args={['#f5feff', '#6592a3', 1.8]} />
       <directionalLight position={[-3, 5, 5]} intensity={3.1} />
       <directionalLight position={[4, 2, -3]} intensity={1.5} color="#85ffe9" />
-      <SceneContent mouse={mouse} onUnavailable={onUnavailable} />
+      <SceneContent
+        mouse={mouse}
+        registerRedraw={registerRedraw}
+        onUnavailable={onUnavailable}
+      />
     </Canvas>
   )
 }

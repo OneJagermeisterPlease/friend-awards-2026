@@ -18,7 +18,7 @@ export function YouTubeTracks({
           aria-pressed={index === selected}
           onClick={() => onSelect(index)}
         >
-          <TrackCover video={track.video} />
+          <TrackCover video={track.video} loading="lazy" />
           <span>{track.title}</span>
         </button>
       ))}
