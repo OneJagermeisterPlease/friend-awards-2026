@@ -1,3 +1,4 @@
+import { SceneActivity } from './SceneActivity'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Group, Mesh } from 'three'
@@ -159,6 +160,7 @@ export default function BubbleScene() {
       camera={{ position: [0, 0, 140], near: 0.1, far: 300 }}
       dpr={[1, 1.5]}
     >
+      <SceneActivity />
       <BubbleField />
     </Canvas>
   )

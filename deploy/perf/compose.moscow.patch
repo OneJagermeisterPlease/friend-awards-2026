@@ -1,0 +1,16 @@
+--- a/deploy/compose.moscow.yaml
++++ b/deploy/compose.moscow.yaml
+@@ -29 +29,2 @@
+-    mem_limit: 512m
++    mem_limit: 640m
++    cpus: 2.0
+@@ -43,0 +45 @@
++      AWARDS_MEDIA_ACCEL_REDIRECT: "true"
+@@ -56 +58 @@
+-      interval: 5s
++      interval: 30s
+@@ -61 +63 @@
+-    mem_limit: 128m
++    mem_limit: 192m
+@@ -77,0 +80 @@
++      - media:/media:ro

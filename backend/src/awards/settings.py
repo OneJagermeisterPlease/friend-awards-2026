@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     database_url: str = f"sqlite:///{PROJECT / '.local' / 'awards.db'}"
     storage_dir: Path = PROJECT / ".local" / "media"
     run_icon_worker: bool = False
+    media_accel_redirect: bool = False
     telegram_client_id: str = ""
     telegram_client_secret: SecretStr = SecretStr("")
     admin_token: SecretStr = SecretStr("")

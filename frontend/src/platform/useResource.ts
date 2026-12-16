@@ -27,7 +27,7 @@ export function useResource<T>(url: string | null, poll = 0) {
     const controller = new AbortController()
     let pending = false
     async function fetchResource() {
-      if (pending) return
+      if (pending || (poll && document.visibilityState === 'hidden')) return
       pending = true
       try {
         const data = await api<T>(requestUrl, { signal: controller.signal })
@@ -47,9 +47,14 @@ export function useResource<T>(url: string | null, poll = 0) {
       }
     }
     void fetchResource()
+    function resume() {
+      if (document.visibilityState === 'visible') void fetchResource()
+    }
+    if (poll) document.addEventListener('visibilitychange', resume)
     const timer = poll ? window.setInterval(fetchResource, poll) : undefined
     return () => {
       controller.abort()
+      if (poll) document.removeEventListener('visibilitychange', resume)
       if (timer !== undefined) window.clearInterval(timer)
     }
   }, [url, version, poll])

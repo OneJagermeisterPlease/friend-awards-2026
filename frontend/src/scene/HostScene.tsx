@@ -1,3 +1,4 @@
+import { SceneActivity } from './SceneActivity'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, type RefObject } from 'react'
 import { MathUtils, type Group } from 'three'
@@ -71,6 +72,7 @@ export default function HostScene(props: HostSceneProps) {
       gl={{ alpha: true, antialias: true }}
       onError={onUnavailable}
     >
+      <SceneActivity mode="demand" />
       <hemisphereLight args={['#fff8e7', '#448db4', 2]} />
       <directionalLight position={[-3, 5, 5]} color="#ffefe1" intensity={3} />
       <directionalLight position={[4, 2, -3]} color="#9cefff" intensity={2.2} />

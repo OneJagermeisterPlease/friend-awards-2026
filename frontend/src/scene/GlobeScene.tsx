@@ -1,3 +1,4 @@
+import { SceneActivity } from './SceneActivity'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { memo, useEffect, useRef, type RefObject } from 'react'
 import type { Group } from 'three'
@@ -121,6 +122,7 @@ export default function GlobeScene({
       onCreated={onReady}
       onError={onUnavailable}
     >
+      <SceneActivity mode="demand" />
       <hemisphereLight args={['#f5feff', '#6592a3', 1.8]} />
       <directionalLight position={[-3, 5, 5]} intensity={3.1} />
       <directionalLight position={[4, 2, -3]} intensity={1.5} color="#85ffe9" />

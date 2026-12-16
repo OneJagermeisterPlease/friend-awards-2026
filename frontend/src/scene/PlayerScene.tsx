@@ -1,3 +1,4 @@
+import { SceneActivity } from './SceneActivity'
 import { Canvas, extend, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { MeshPhysicalMaterial, MeshStandardMaterial } from 'three'
@@ -124,6 +125,7 @@ export default function PlayerScene({
       style={{ pointerEvents: 'none' }}
       onCreated={onReady}
     >
+      <SceneActivity mode="demand" />
       <hemisphereLight args={['#f5fcff', '#226182', 1.5]} />
       <directionalLight
         color="#efffff"

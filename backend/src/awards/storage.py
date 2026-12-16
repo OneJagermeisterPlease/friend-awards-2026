@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import boto3
 from botocore.config import Config
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 
 from .errors import Problem
 from .settings import settings
@@ -63,6 +63,11 @@ class MediaStore:
         path = settings.storage_dir / key
         if not path.is_file():
             raise Problem(404, "not_found")
+        if settings.media_accel_redirect:
+            return Response(headers={
+                "X-Accel-Redirect": f"/_awards_media/{key}",
+                "Cache-Control": "private, no-cache",
+            })
         return FileResponse(
             path, media_type=content_type, headers={"Cache-Control": "private, no-store"}
         )
