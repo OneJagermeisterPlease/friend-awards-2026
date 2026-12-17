@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { useSceneBootstrap } from '../../scene/useSceneBootstrap'
 import { SceneBoundary } from '../../scene/SceneBoundary'
 import { useResource } from '../useResource'
 import { BonusPlaylist } from './BonusPlaylist'
@@ -37,6 +38,7 @@ const messages: Partial<Record<Playback, string>> = {
 }
 
 export function MusicDock() {
+  const { started, finish } = useSceneBootstrap(1)
   const [selected, setSelected] = useState(0)
   const [playlist, setPlaylist] = useState(false)
   const [video, setVideo] = useState<VideoRequest | null>(null)
@@ -53,8 +55,14 @@ export function MusicDock() {
   const attempt = useRef(0)
   const playButton = useRef<HTMLButtonElement>(null)
   const recentSkips = useRef<{ step: number; time: number }[]>([])
-  const modelReady = useCallback(() => setModel('ready'), [])
-  const modelUnavailable = useCallback(() => setModel('unavailable'), [])
+  const modelReady = useCallback(() => {
+    setModel('ready')
+    finish()
+  }, [finish])
+  const modelUnavailable = useCallback(() => {
+    setModel('unavailable')
+    finish()
+  }, [finish])
   const bonusPlaylist = useResource<BonusTrack[]>(
     bonus ? bonusPlaylistUrl : null,
   )
@@ -232,7 +240,7 @@ export function MusicDock() {
     >
       <div className="music-device" data-model={model}>
         <div className="music-device__model" aria-hidden="true">
-          {model !== 'unavailable' && (
+          {started && model !== 'unavailable' && (
             <SceneBoundary onFailure={modelUnavailable}>
               <Suspense fallback={null}>
                 <PlayerScene playing={playing} onReady={modelReady} />

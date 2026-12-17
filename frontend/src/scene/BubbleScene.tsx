@@ -152,15 +152,16 @@ function BubbleField() {
   ))
 }
 
-export default function BubbleScene() {
+export default function BubbleScene({ onReady }: { onReady: () => void }) {
   return (
     <Canvas
       orthographic
+      frameloop="never"
       style={{ pointerEvents: 'none' }}
       camera={{ position: [0, 0, 140], near: 0.1, far: 300 }}
       dpr={[1, 1.5]}
     >
-      <SceneActivity />
+      <SceneActivity onReady={onReady} />
       <BubbleField />
     </Canvas>
   )

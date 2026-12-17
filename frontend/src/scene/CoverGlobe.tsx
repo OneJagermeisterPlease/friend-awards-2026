@@ -7,6 +7,7 @@ import {
   type PointerEvent,
 } from 'react'
 import globePoster from '../assets/globe-still.webp'
+import { useSceneBootstrap } from './useSceneBootstrap'
 import { SceneBoundary } from './SceneBoundary'
 import { useReducedMotion } from './useReducedMotion'
 
@@ -42,14 +43,21 @@ function InteractiveGlobe() {
   const [status, setStatus] = useState<'loading' | 'ready' | 'unavailable'>(
     'loading',
   )
+  const { started, finish } = useSceneBootstrap()
   const mouse = useRef(restingPoint)
   const redraw = useRef<(() => void) | null>(null)
   const registerRedraw = useCallback((render: (() => void) | null) => {
     redraw.current = render
   }, [])
   const ready = status === 'ready'
-  const markReady = useCallback(() => setStatus('ready'), [])
-  const markUnavailable = useCallback(() => setStatus('unavailable'), [])
+  const markReady = useCallback(() => {
+    setStatus('ready')
+    finish()
+  }, [finish])
+  const markUnavailable = useCallback(() => {
+    setStatus('unavailable')
+    finish()
+  }, [finish])
 
   function move(event: PointerEvent<HTMLDivElement>) {
     if (!ready || event.pointerType === 'touch') return
@@ -78,7 +86,7 @@ function InteractiveGlobe() {
         onPointerCancel={reset}
       >
         {!ready && <GlobePoster />}
-        {status !== 'unavailable' && (
+        {started && status !== 'unavailable' && (
           <SceneBoundary onFailure={markUnavailable}>
             <Suspense fallback={null}>
               <GlobeScene

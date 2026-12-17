@@ -119,13 +119,12 @@ export default function PlayerScene({
   return (
     <Canvas
       orthographic
-      frameloop="demand"
+      frameloop="never"
       camera={{ position: [0, 0, 240], near: 0.1, far: 550 }}
       dpr={[1, 1.5]}
       style={{ pointerEvents: 'none' }}
-      onCreated={onReady}
     >
-      <SceneActivity mode="demand" />
+      <SceneActivity mode="demand" onReady={onReady} />
       <hemisphereLight args={['#f5fcff', '#226182', 1.5]} />
       <directionalLight
         color="#efffff"

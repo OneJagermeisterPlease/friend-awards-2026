@@ -1,17 +1,25 @@
 import { useThree } from '@react-three/fiber'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Scene, type Object3D } from 'three'
 
 export function SceneActivity({
   mode = 'always',
+  onReady,
 }: {
   mode?: 'always' | 'demand'
+  onReady?: () => void
 }) {
-  const { gl, setFrameloop, invalidate } = useThree()
+  const { gl, scene, camera, setFrameloop, invalidate } = useThree()
+  const [error, setError] = useState<unknown>(null)
+  if (error) throw error
 
   useEffect(() => {
+    let cancelled = false
     let visible = true
+    let ready = !onReady
+    const visibility = gl.domElement.style.visibility
     function update() {
-      const active = visible && document.visibilityState === 'visible'
+      const active = ready && visible && document.visibilityState === 'visible'
       setFrameloop(active ? mode : 'never')
       if (active) invalidate()
     }
@@ -22,11 +30,52 @@ export function SceneActivity({
     observer.observe(gl.domElement)
     document.addEventListener('visibilitychange', update)
     update()
+    async function warmup() {
+      // Компилируем отдельные объекты с теми же источниками света.
+      // Между ними отдаём кадр браузеру, не собирая весь прогрев в один таск.
+      const objects: Object3D[] = []
+      const preview = new Scene().copy(scene, false)
+      gl.domElement.style.setProperty('visibility', 'hidden')
+      scene.updateMatrixWorld(true)
+      scene.traverse((object) => {
+        if ('isLight' in object) preview.add(object.clone())
+      })
+      scene.traverse((object) => {
+        if ('material' in object) objects.push(object)
+      })
+      for (const object of objects) {
+        if (cancelled) return
+        await gl.compileAsync(object, camera, scene)
+        if (cancelled) return
+        const mesh = object.clone(false)
+        mesh.matrixAutoUpdate = false
+        mesh.matrix.copy(object.matrixWorld)
+        preview.add(mesh)
+        // Первый вызов отрисовки также загружает буферы и таблицы uniform.
+        gl.render(preview, camera)
+        preview.remove(mesh)
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => setTimeout(resolve, 0))
+        })
+      }
+      if (cancelled) return
+      gl.render(scene, camera)
+      gl.domElement.style.setProperty('visibility', visibility)
+      ready = true
+      update()
+      onReady?.()
+    }
+    if (onReady)
+      void warmup().catch((reason: unknown) => {
+        if (!cancelled) setError(reason)
+      })
     return () => {
+      cancelled = true
+      gl.domElement.style.setProperty('visibility', visibility)
       observer.disconnect()
       document.removeEventListener('visibilitychange', update)
     }
-  }, [gl, setFrameloop, invalidate, mode])
+  }, [gl, scene, camera, setFrameloop, invalidate, mode, onReady])
 
   return null
 }

@@ -117,12 +117,11 @@ export default function GlobeScene({
       aria-hidden="true"
       camera={{ position: [0.2, 0.8, 5.85], fov: 40 }}
       dpr={[1, 1.5]}
-      frameloop="demand"
+      frameloop="never"
       gl={{ alpha: true, antialias: true }}
-      onCreated={onReady}
       onError={onUnavailable}
     >
-      <SceneActivity mode="demand" />
+      <SceneActivity mode="demand" onReady={onReady} />
       <hemisphereLight args={['#f5feff', '#6592a3', 1.8]} />
       <directionalLight position={[-3, 5, 5]} intensity={3.1} />
       <directionalLight position={[4, 2, -3]} intensity={1.5} color="#85ffe9" />
