@@ -25,6 +25,8 @@ def pytest_configure():
     os.environ["AWARDS_SITE_URL"] = "http://127.0.0.1:5173"
     os.environ["AWARDS_RUN_ICON_WORKER"] = "false"
     os.environ["AWARDS_OPENROUTER_API_KEY"] = ""
+    os.environ["AWARDS_TELEGRAM_BOT_TOKEN"] = ""
+    os.environ["AWARDS_TELEGRAM_BOT_USERNAME"] = ""
     os.environ["AWARDS_TELEGRAM_CLIENT_ID"] = ""
     os.environ["AWARDS_TELEGRAM_CLIENT_SECRET"] = ""
     os.environ["AWARDS_ADMIN_TOKEN"] = TEST_ADMIN_TOKEN
@@ -88,6 +90,12 @@ def telegram_login(monkeypatch):
     monkeypatch.setattr(settings, "telegram_client_secret", SecretStr("mock"))
 
     def login(client, subject, destination="/nominations"):
+        from awards.database import SessionFactory, now
+        from awards.models_telegram import TelegramContact
+
+        with SessionFactory.begin() as db:
+            if db.get(TelegramContact, subject) is None:
+                db.add(TelegramContact(telegram_id=subject, started_at=now(db)))
         monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: (subject, "Участник"))
         start = client.get("/api/auth/telegram", params={"next": destination})
         assert start.status_code == 303

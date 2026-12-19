@@ -4,11 +4,11 @@ from sqlalchemy import or_, select
 from .catalog import catalog, get_nomination, get_nominee
 from .database import Database, now
 from .errors import Problem
-from .identities import Admin, OptionalUser, TelegramUser, is_admin
+from .identities import OptionalUser, TelegramUser, is_admin
 from .models_event import Nomination, Nominee, Vote
 from .results import results
 from .schemas import VoteChoice
-from .season import get_season, lock_season, phase, season_view
+from .season import can_finalize_results, get_season, lock_season, phase, season_view
 from .storage import storage
 
 router = APIRouter(prefix="/api")
@@ -54,10 +54,10 @@ def save_vote(nomination_id: int, choice: VoteChoice, user: TelegramUser, db: Da
 
 
 @router.get("/results")
-def published_results(_: Admin, db: Database):
-    if phase(get_season(db), now(db)) != "published":
+def published_results(db: Database):
+    if not can_finalize_results(get_season(db), now(db)):
         raise Problem(409, "results_hidden")
-    return results(db, final=True, include_counts=False)
+    return results(db, final=True, include_counts=True, top_only=True)
 
 
 @router.get("/media/{key}")

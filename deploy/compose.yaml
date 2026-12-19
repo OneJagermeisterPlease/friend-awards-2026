@@ -28,8 +28,10 @@ services:
       AWARDS_SITE_URL: https://${AWARDS_DOMAIN:?Set AWARDS_DOMAIN}
       AWARDS_DATABASE_URL: postgresql+psycopg://awards:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/awards
       AWARDS_ADMIN_TOKEN: ${AWARDS_ADMIN_TOKEN:?Set AWARDS_ADMIN_TOKEN}
-      AWARDS_TELEGRAM_CLIENT_ID: ${AWARDS_TELEGRAM_CLIENT_ID:?Set AWARDS_TELEGRAM_CLIENT_ID}
-      AWARDS_TELEGRAM_CLIENT_SECRET: ${AWARDS_TELEGRAM_CLIENT_SECRET:?Set AWARDS_TELEGRAM_CLIENT_SECRET}
+      AWARDS_TELEGRAM_BOT_TOKEN: ${AWARDS_TELEGRAM_BOT_TOKEN:-}
+      AWARDS_TELEGRAM_BOT_USERNAME: ${AWARDS_TELEGRAM_BOT_USERNAME:-}
+      AWARDS_TELEGRAM_CLIENT_ID: ${AWARDS_TELEGRAM_CLIENT_ID:-}
+      AWARDS_TELEGRAM_CLIENT_SECRET: ${AWARDS_TELEGRAM_CLIENT_SECRET:-}
       AWARDS_OPENROUTER_API_KEY: ${AWARDS_OPENROUTER_API_KEY:-}
       AWARDS_OPENROUTER_IMAGE_MODEL: ${AWARDS_OPENROUTER_IMAGE_MODEL:-bytedance-seed/seedream-4.5}
       AWARDS_RUN_ICON_WORKER: "true"
@@ -47,6 +49,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
+
+  bot:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    restart: unless-stopped
+    command: ["python", "-m", "awards.bot"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      AWARDS_DATABASE_URL: postgresql+psycopg://awards:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/awards
+      AWARDS_TELEGRAM_BOT_TOKEN: ${AWARDS_TELEGRAM_BOT_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "python", "-m", "awards.bot_health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
 
   web:
     build:

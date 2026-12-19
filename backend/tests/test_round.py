@@ -57,7 +57,7 @@ def test_voting_from_draft_to_final_results(organizer, participant, visitor, mon
     assert participant.put(vote_url, json={"nominee_id": assets[1]["id"]}).status_code == 200
     assert participant.get("/api/nominations").json()[0]["vote"] == assets[1]["id"]
     assert visitor.get("/api/nominations").json()[0]["vote"] is None
-    assert participant.get("/api/results").status_code == 403
+    assert participant.get("/api/results").status_code == 409
     current = organizer.get("/api/admin/results").json()[0]
     assert [(row["id"], row["votes"]) for row in current["totals"]] == [
         (assets[1]["id"], 1),

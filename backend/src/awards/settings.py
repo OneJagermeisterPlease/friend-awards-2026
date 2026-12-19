@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     storage_dir: Path = PROJECT / ".local" / "media"
     run_icon_worker: bool = False
     media_accel_redirect: bool = False
+    telegram_bot_token: SecretStr = SecretStr("")
+    telegram_bot_username: str = ""
     telegram_client_id: str = ""
     telegram_client_secret: SecretStr = SecretStr("")
     admin_token: SecretStr = SecretStr("")
@@ -42,6 +44,10 @@ class Settings(BaseSettings):
     @property
     def secure_cookies(self) -> bool:
         return self.site_url.startswith("https://")
+
+    @property
+    def telegram_widget_configured(self) -> bool:
+        return bool(self.telegram_bot_username and self.telegram_bot_token.get_secret_value())
 
     @property
     def telegram_configured(self) -> bool:

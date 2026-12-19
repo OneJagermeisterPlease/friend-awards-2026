@@ -7,8 +7,9 @@ from video_fixture import make_test_clip
 
 from awards import routes_login
 from awards.crypto import pkce_challenge
-from awards.database import SessionFactory
+from awards.database import SessionFactory, now
 from awards.models_auth import LoginAttempt
+from awards.models_telegram import TelegramContact
 from awards.settings import PROJECT, settings
 from awards.worker import process
 
@@ -17,6 +18,9 @@ def test_telegram_invite_binds_after_callback(organizer, participant, visitor, m
     monkeypatch.setattr(settings, "telegram_client_id", "123")
     monkeypatch.setattr(settings, "telegram_client_secret", SecretStr("mock"))
     monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("first", "Друг"))
+    with SessionFactory.begin() as db:
+        for subject in ("first", "second"):
+            db.add(TelegramContact(telegram_id=subject, started_at=now(db)))
     invitation = organizer.post("/api/admin/invitations", json={"label": "Для друга"})
     assert invitation.status_code == 201
     token = parse_qs(urlparse(invitation.json()["url"]).query)["invite"][0]

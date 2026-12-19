@@ -8,6 +8,7 @@ from .crypto import digest
 from .database import Database, now
 from .errors import Problem
 from .models_auth import LoginSession, User
+from .models_telegram import TelegramContact
 from .settings import settings
 
 TELEGRAM_ISSUER = "https://oauth.telegram.org"
@@ -35,6 +36,8 @@ def current_user(request: Request, db: Database) -> User | None:
         .join(LoginSession)
         .where(LoginSession.token_hash == digest(cookie), LoginSession.expires_at > now(db))
     )
+    if can_vote(user) and db.get(TelegramContact, user.subject) is None:
+        return None
     return user if can_vote(user) or is_admin(user) else None
 
 

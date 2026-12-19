@@ -1,0 +1,28 @@
+--- a/deploy/compose.moscow.yaml
++++ b/deploy/compose.moscow.yaml
+@@ -37,0 +38,2 @@
++      AWARDS_TELEGRAM_BOT_TOKEN: ${AWARDS_TELEGRAM_BOT_TOKEN:-}
++      AWARDS_TELEGRAM_BOT_USERNAME: ${AWARDS_TELEGRAM_BOT_USERNAME:-}
+@@ -60,0 +63,22 @@
++
++  bot:
++    image: awards-api:latest
++    restart: unless-stopped
++    mem_limit: 160m
++    cpus: 0.25
++    command: ["python", "-m", "awards.bot"]
++    depends_on:
++      api:
++        condition: service_healthy
++    environment:
++      AWARDS_DATABASE_URL: postgresql+psycopg://awards:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/awards
++      AWARDS_TELEGRAM_BOT_TOKEN: ${AWARDS_TELEGRAM_BOT_TOKEN:-}
++      HTTPS_PROXY: http://172.30.97.1:10913
++      HTTP_PROXY: http://172.30.97.1:10913
++      NO_PROXY: postgres,localhost,127.0.0.1
++    healthcheck:
++      test: ["CMD", "python", "-m", "awards.bot_health"]
++      interval: 30s
++      timeout: 5s
++      start_period: 40s
++      retries: 3

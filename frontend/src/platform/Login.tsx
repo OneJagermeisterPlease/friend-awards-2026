@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { messageFor } from './api'
+import { TelegramWidget } from './TelegramWidget'
 import { useSite } from './SiteContext'
 import { Notice, TelegramLoginLabel } from './ui'
 
@@ -12,7 +13,6 @@ export function Login() {
     : '/nominations'
   const invite = params.get('invite') ?? ''
   const error = params.has('error') ? messageFor(params.get('error') ?? '') : ''
-  const telegram = new URLSearchParams({ next, ...(invite ? { invite } : {}) })
 
   return (
     <main className="page page--narrow">
@@ -26,12 +26,11 @@ export function Login() {
         )}
         {!season.data && !season.error && <Notice>Загружаем настройки…</Notice>}
         {season.data?.telegram ? (
-          <a
-            className="button button--light button--telegram"
-            href={`/api/auth/telegram?${telegram}`}
-          >
-            <TelegramLoginLabel />
-          </a>
+          <TelegramWidget
+            username={season.data.telegram_bot_username}
+            next={next}
+            invite={invite}
+          />
         ) : (
           season.data && (
             <>

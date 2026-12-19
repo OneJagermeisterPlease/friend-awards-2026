@@ -47,12 +47,12 @@ def test_live_counts_and_legacy_deadline_for_final_results(organizer, participan
     assert participant.get("/api/season").json()["state"] == "closed"
     assert participant.put(vote, json=payload).status_code == 409
     assert organizer.get("/api/admin/results").json()[0]["totals"][0]["votes"] == 1
-    assert organizer.get("/api/results").status_code == 409
+    assert organizer.get("/api/results").status_code == 200
     assert organizer.post("/api/admin/season/publish").json()["state"] == "published"
     assert organizer.get("/api/results").json()[0]["winners"][0]["id"] == nominee["id"]
 
 
-def test_existing_final_results_remain_private(organizer, participant, visitor, monkeypatch):
+def test_existing_final_results_become_public_after_deadline(organizer, participant, visitor, monkeypatch):
     set_old_schedule(published=True)
     set_clock(monkeypatch, DEADLINE - timedelta(seconds=1))
     assert participant.get("/api/season").json()["state"] == "closed"
@@ -62,9 +62,10 @@ def test_existing_final_results_remain_private(organizer, participant, visitor, 
     set_clock(monkeypatch, DEADLINE)
     assert participant.get("/api/season").json()["state"] == "published"
     assert organizer.get("/api/results").status_code == 200
-    for path in ("/api/results", "/api/admin/results"):
-        assert visitor.get(path).status_code == 401
-        assert participant.get(path).status_code == 403
+    assert visitor.get("/api/results").status_code == 200
+    assert participant.get("/api/results").status_code == 200
+    assert visitor.get("/api/admin/results").status_code == 401
+    assert participant.get("/api/admin/results").status_code == 403
 
 
 def test_admin_can_schedule_later_but_cannot_shorten_the_embargo(organizer):

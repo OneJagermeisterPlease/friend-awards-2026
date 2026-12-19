@@ -9,6 +9,7 @@ export type Season = {
   state: Phase
   server_time: string
   telegram: boolean
+  telegram_bot_username: string
 }
 
 export type User = { name: string; admin: boolean; can_vote: boolean }
@@ -57,6 +58,7 @@ export type Result = {
   title: string
   icon_url: string | null
   winners: Nominee[]
+  podium: (Nominee & { rank: number; votes: number })[]
   totals: { id: number; title: string; votes: number }[]
 }
 

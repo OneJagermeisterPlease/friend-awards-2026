@@ -29,6 +29,7 @@ const messages: Record<string, string> = {
     'Не удалось сгенерировать цитату. Повторите попытку или заполните описание вручную.',
   results_hidden: 'Итоги пока не открыты.',
   sign_in_required: 'Войдите, чтобы продолжить.',
+  telegram_start_required: 'Сначала напиши боту /start, затем повтори вход.',
   telegram_failed: 'Telegram не подтвердил вход. Попробуйте ещё раз.',
   telegram_required: 'Войдите через Telegram, чтобы проголосовать.',
   telegram_unavailable: 'Вход через Telegram ещё не настроен.',

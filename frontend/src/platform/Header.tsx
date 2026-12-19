@@ -35,9 +35,7 @@ export function Header() {
           Главная
         </NavLink>
         <NavLink to="/nominations">Номинации</NavLink>
-        {user?.admin && !location.pathname.startsWith('/admin') && (
-          <NavLink to="/admin/results">Итоги</NavLink>
-        )}
+        <NavLink to="/results">Итоги</NavLink>
         {user?.admin && <NavLink to="/admin">Админка</NavLink>}
         {user ? (
           <button type="button" disabled={busy} onClick={() => void logout()}>

@@ -1,12 +1,5 @@
 import { lazy, memo, Suspense, useEffect } from 'react'
-import {
-  BrowserRouter,
-  Link,
-  Navigate,
-  Route,
-  Routes,
-  useMatch,
-} from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import Cover from './Cover'
 import { AdminGate } from './platform/Gate'
 import { Header } from './platform/Header'
@@ -37,6 +30,11 @@ const Admin = lazy(() =>
 const AdminLogin = lazy(() =>
   import('./platform/admin/AdminLogin').then((module) => ({
     default: module.AdminLogin,
+  })),
+)
+const PublicResults = lazy(() =>
+  import('./platform/PublicResults').then((module) => ({
+    default: module.PublicResults,
   })),
 )
 const SiteBubbles = memo(ViewportBubbles)
@@ -84,10 +82,7 @@ function Site() {
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/nominations" element={<Voting />} />
           <Route path="/nominations/:id" element={<Voting />} />
-          <Route
-            path="/results"
-            element={<Navigate to="/admin/results" replace />}
-          />
+          <Route path="/results" element={<PublicResults />} />
           <Route element={<AdminGate />}>
             <Route path="/admin/*" element={<Admin />} />
           </Route>

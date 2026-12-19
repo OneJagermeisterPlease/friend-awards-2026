@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 from hmac import compare_digest
 from typing import Annotated
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import RedirectResponse
@@ -27,6 +28,8 @@ def begin(
     next: Annotated[str, Query(max_length=280)] = "/nominations",
     invite: Annotated[str, Query(max_length=100)] = "",
 ):
+    if settings.telegram_widget_configured:
+        return RedirectResponse("/login?" + urlencode({"next": next, "invite": invite}), 303)
     if not settings.telegram_configured:
         raise Problem(503, "telegram_unavailable")
     destination = next if re.fullmatch(r"/(?:nominations(?:/[0-9]+)?)?", next) else "/nominations"
