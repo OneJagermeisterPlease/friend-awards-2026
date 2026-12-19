@@ -28,3 +28,22 @@ def test_bot_does_not_advance_cursor_on_rollback():
     with SessionFactory() as db:
         assert db.get(TelegramPollState, 1) is None
         assert db.get(TelegramContact, "1234567890123") is None
+
+
+def test_health_tracks_successful_polls_and_rejects_stale_state():
+    from datetime import timedelta
+
+    import pytest
+
+    from awards.bot_health import healthy
+    from awards.database import now, sqlite
+
+    if sqlite:
+        pytest.skip("Проверка production healthcheck требует Postgres")
+    assert not healthy()
+    with SessionFactory.begin() as db:
+        record_updates(db, [])
+    assert healthy()
+    with SessionFactory.begin() as db:
+        db.get(TelegramPollState, 1).checked_at = now(db) - timedelta(seconds=121)
+    assert not healthy()

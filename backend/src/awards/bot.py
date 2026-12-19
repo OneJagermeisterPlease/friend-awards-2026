@@ -23,6 +23,7 @@ def run():
         if engine.dialect.name == "postgresql":
             if not leader.scalar(text("SELECT pg_try_advisory_lock(20261220)")):
                 raise RuntimeError("Читатель Telegram уже запущен")
+            leader.commit()
         try:
             while not stop.is_set():
                 try:
