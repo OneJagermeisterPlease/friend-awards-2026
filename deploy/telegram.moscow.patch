@@ -9,7 +9,7 @@
 +    image: awards-api:latest
 +    restart: unless-stopped
 +    mem_limit: 160m
-+    cpus: 0.25
++    cpus: 0.5
 +    command: ["python", "-m", "awards.bot"]
 +    depends_on:
 +      api:
