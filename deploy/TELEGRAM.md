@@ -34,3 +34,8 @@ cookie. Допуск проверяется и для уже существую�
 восстановить прежний compose и образы. Downgrade БД для отката приложения не нужен.
 
 Патч московского compose: git apply --unidiff-zero deploy/telegram.moscow.patch.
+
+Старый образ запускается напрямую командой uvicorn awards.main:app --host 0.0.0.0
+--port 8096 --no-access-log. Это обходит запуск старого alembic, которому неизвестна
+новая revision. На Москве команду выставляет /opt/awards/rollback-20261220/rollback.sh.
+Таблицы и текущие голоса при откате образов сохраняются.
