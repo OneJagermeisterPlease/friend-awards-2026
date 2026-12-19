@@ -45,16 +45,16 @@ def test_voting_from_draft_to_final_results(organizer, participant, visitor, mon
     assert visitor.get(assets[0]["media_url"]).headers["content-type"] == "image/webp"
     assert organizer.delete(f"/api/admin/nominations/{nomination}").status_code == 409
     vote_url = f"/api/nominations/{nomination}/vote"
-    choice = {"nominee_id": assets[0]["id"]}
+    choice = {"choices": [{"place": 1, "nominee_id": assets[0]["id"]}]}
     assert visitor.put(vote_url, json=choice).status_code == 401
     assert organizer.put(vote_url, json=choice).json() == {"detail": "telegram_required"}
-    assert participant.put(vote_url, json={"nominee_id": other["id"]}).status_code == 422
+    assert participant.put(vote_url, json={"choices": [{"place": 1, "nominee_id": other["id"]}]}).status_code == 422
     with ThreadPoolExecutor(max_workers=2) as pool:
         votes = pool.map(
-            lambda asset: participant.put(vote_url, json={"nominee_id": asset["id"]}), assets
+            lambda asset: participant.put(vote_url, json={"choices": [{"place": 1, "nominee_id": asset["id"]}]}), assets
         )
         assert [response.status_code for response in votes] == [200, 200]
-    assert participant.put(vote_url, json={"nominee_id": assets[1]["id"]}).status_code == 200
+    assert participant.put(vote_url, json={"choices": [{"place": 1, "nominee_id": assets[1]["id"]}]}).status_code == 200
     assert participant.get("/api/nominations").json()[0]["vote"] == assets[1]["id"]
     assert visitor.get("/api/nominations").json()[0]["vote"] is None
     assert participant.get("/api/results").status_code == 409
@@ -68,7 +68,7 @@ def test_voting_from_draft_to_final_results(organizer, participant, visitor, mon
         closed_at = now(db) - timedelta(seconds=1)
         db.get(Season, 1).closes_at = closed_at
     monkeypatch.setattr(season, "RESULTS_AVAILABLE_FROM", closed_at)
-    assert participant.put(vote_url, json={"nominee_id": assets[0]["id"]}).status_code == 409
+    assert participant.put(vote_url, json={"choices": [{"place": 1, "nominee_id": assets[0]["id"]}]}).status_code == 409
     assert organizer.post("/api/admin/season/publish").json()["state"] == "published"
     finalized = organizer.get("/api/results").json()
     assert finalized[0]["winners"][0]["id"] == assets[1]["id"]

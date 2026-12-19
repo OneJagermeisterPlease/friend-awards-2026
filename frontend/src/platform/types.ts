@@ -32,6 +32,8 @@ export const defaultNominationFrame: FrameSettings = {
   follows_cursor: true,
 }
 
+export type Ballot = { place: number; nominee_id: number }[]
+
 export type Nomination = {
   id: number
   title: string
@@ -41,6 +43,7 @@ export type Nomination = {
   position: number
   nominees: Nominee[]
   vote: number | null
+  ballot: Ballot
   icon_status?: 'queued' | 'running' | 'ready' | 'failed'
   icon_subject?: string
   generated_icon_url?: string | null
@@ -58,8 +61,19 @@ export type Result = {
   title: string
   icon_url: string | null
   winners: Nominee[]
-  podium: (Nominee & { rank: number; votes: number })[]
-  totals: { id: number; title: string; votes: number }[]
+  podium: (Nominee & {
+    rank: number
+    votes: number
+    points: number
+    first_places: number
+  })[]
+  totals: {
+    id: number
+    title: string
+    votes: number
+    points: number
+    first_places: number
+  }[]
 }
 
 export type Invite = {

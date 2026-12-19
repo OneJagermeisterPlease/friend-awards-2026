@@ -13,6 +13,7 @@ from . import (
     routes_session,
     routes_suggestions,
     routes_widget,
+    routes_voting_admin,
 )
 from .database import Database
 from .lifespan import lifespan
@@ -33,6 +34,7 @@ for module in (
     routes_nominees_admin,
     routes_suggestions,
     routes_widget,
+    routes_voting_admin,
 ):
     app.include_router(module.router)
 

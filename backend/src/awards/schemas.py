@@ -47,8 +47,21 @@ class NominationQuote(BaseModel):
     description: str
 
 
+class RankedChoice(FormValues):
+    place: Annotated[int, Field(ge=1, le=3, strict=True)]
+    nominee_id: Annotated[int, Field(gt=0, strict=True)]
+
+
 class VoteChoice(FormValues):
-    nominee_id: Annotated[int, Field(gt=0)]
+    choices: Annotated[list[RankedChoice], Field(max_length=3)]
+
+    @model_validator(mode="after")
+    def unique_choices(self):
+        if len({c.place for c in self.choices}) != len(self.choices):
+            raise ValueError("Choose each place once")
+        if len({c.nominee_id for c in self.choices}) != len(self.choices):
+            raise ValueError("Choose each nominee once")
+        return self
 
 
 class InviteDetails(FormValues):

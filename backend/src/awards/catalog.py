@@ -40,7 +40,7 @@ def nominee_view(nominee: Nominee) -> dict:
 
 
 def nomination_view(
-    nomination: Nomination, nominees: list[dict], vote: int | None, admin: bool
+    nomination: Nomination, nominees: list[dict], ballot: list[dict], admin: bool
 ) -> dict:
     result = {
         "id": nomination.id,
@@ -50,7 +50,8 @@ def nomination_view(
         "icon_url": media_url(nomination.icon_key),
         "frame": {"style": nomination.frame_style, "follows_cursor": nomination.frame_motion},
         "nominees": nominees,
-        "vote": vote,
+        "vote": next((c["nominee_id"] for c in ballot if c["place"] == 1), None),
+        "ballot": ballot,
     }
     if admin:
         result.update(
@@ -75,14 +76,11 @@ def catalog(db: Session, user_id: int | None, admin: bool = False) -> list[dict]
         .order_by(Nominee.position, Nominee.id)
     ):
         nominees[nominee.nomination_id].append(nominee_view(nominee))
-    votes = {}
+    votes: dict[int, list[dict]] = defaultdict(list)
     if user_id is not None:
-        votes = dict(
-            db.execute(
-                select(Vote.nomination_id, Vote.nominee_id).where(Vote.user_id == user_id)
-            ).all()
-        )
+        for vote in db.scalars(select(Vote).where(Vote.user_id == user_id).order_by(Vote.place)):
+            votes[vote.nomination_id].append({"place": vote.place, "nominee_id": vote.nominee_id})
     return [
-        nomination_view(nomination, nominees[nomination.id], votes.get(nomination.id), admin)
+        nomination_view(nomination, nominees[nomination.id], votes[nomination.id], admin)
         for nomination in nominations
     ]

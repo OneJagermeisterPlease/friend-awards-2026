@@ -79,7 +79,7 @@ export function Voting() {
     )
   }
   const voted = catalog.data.filter(
-    (nomination) => nomination.vote !== null,
+    (nomination) => nomination.ballot.length > 0,
   ).length
   return (
     <main className="page nomination-page">
@@ -125,8 +125,8 @@ export function Voting() {
                 />
                 <div className="nomination-card__copy">
                   <h2>{nomination.title}</h2>
-                  {nomination.vote !== null && (
-                    <span className="saved-vote">Голос сохранён</span>
+                  {nomination.ballot.length > 0 && (
+                    <span className="saved-vote">Топ-3 сохранён</span>
                   )}
                 </div>
               </Link>

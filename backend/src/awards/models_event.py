@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    CheckConstraint,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -23,6 +24,7 @@ class Season(Base):
     closes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     timezone: Mapped[str] = mapped_column(String(80), default="Europe/Moscow")
     scheduled: Mapped[bool] = mapped_column(default=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -69,6 +71,8 @@ class Nominee(Base):
 class Vote(Base):
     __tablename__ = "votes"
     __table_args__ = (
+        UniqueConstraint("user_id", "nomination_id", "nominee_id", name="uq_vote_nominee"),
+        CheckConstraint("place BETWEEN 1 AND 3", name="ck_vote_place"),
         ForeignKeyConstraint(
             ["nomination_id", "nominee_id"], ["nominees.nomination_id", "nominees.id"]
         ),
@@ -76,5 +80,6 @@ class Vote(Base):
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     nomination_id: Mapped[int] = mapped_column(primary_key=True)
+    place: Mapped[int] = mapped_column(primary_key=True, default=1, server_default="1")
     nominee_id: Mapped[int] = mapped_column(index=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

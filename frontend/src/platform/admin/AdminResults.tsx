@@ -52,6 +52,14 @@ function Count({
   const action = useAction()
   const [confirming, setConfirming] = useState(false)
 
+  function closeVoting() {
+    void action.run(async () => {
+      await api('/api/admin/season/close', { method: 'POST' })
+      setConfirming(false)
+      refresh()
+    })
+  }
+
   function confirmResults() {
     void action.run(async () => {
       await api('/api/admin/season/publish', { method: 'POST' })
@@ -64,7 +72,38 @@ function Count({
     <div className="stack">
       <section className="panel stack">
         <h2>{final ? 'Итоги голосования' : 'Промежуточные итоги'}</h2>
-        {voting && <p>Число голосов обновляется каждые 5 секунд.</p>}
+        {voting && <p>Очки обновляются каждые 5 секунд.</p>}
+        {voting &&
+          (confirming ? (
+            <div className="actions">
+              <p>
+                Закрыть голосование сейчас? Итоги станут видны всем, менять
+                места больше нельзя.
+              </p>
+              <button
+                className="button"
+                disabled={action.busy}
+                onClick={closeVoting}
+              >
+                Да, закрыть голосование
+              </button>
+              <button
+                className="button button--light"
+                disabled={action.busy}
+                onClick={() => setConfirming(false)}
+              >
+                Отмена
+              </button>
+            </div>
+          ) : (
+            <button
+              className="button"
+              disabled={action.busy}
+              onClick={() => setConfirming(true)}
+            >
+              Закрыть голосование
+            </button>
+          ))}
         {confirmed && <Notice>Итоги подтверждены</Notice>}
         {final &&
           !confirmed &&

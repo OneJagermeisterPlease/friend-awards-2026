@@ -34,7 +34,7 @@ def add_nomination(payload: NominationDetails, _: Admin, db: Database):
     db.flush()
     enqueue(db, nomination)
     db.commit()
-    return nomination_view(nomination, [], None, admin=True)
+    return nomination_view(nomination, [], [], admin=True)
 
 
 @router.put("/{nomination_id}", status_code=204)

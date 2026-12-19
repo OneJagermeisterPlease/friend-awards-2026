@@ -25,10 +25,14 @@ def lock_season(db: Session) -> Season:
 
 
 def results_available_at(season: Season) -> datetime:
-    return max(RESULTS_AVAILABLE_FROM, as_utc(season.closes_at))
+    return as_utc(season.closed_at) if season.closed_at else max(
+        RESULTS_AVAILABLE_FROM, as_utc(season.closes_at)
+    )
 
 
 def voting_closes_at(season: Season) -> datetime:
+    if season.closed_at:
+        return as_utc(season.closed_at)
     if season.published_at:
         return as_utc(season.closes_at)
     return results_available_at(season)
@@ -37,6 +41,8 @@ def voting_closes_at(season: Season) -> datetime:
 def phase(season: Season, timestamp: datetime) -> str:
     if season.published_at:
         return "published" if timestamp >= results_available_at(season) else "closed"
+    if season.closed_at:
+        return "closed"
     if not season.scheduled:
         return "draft"
     if timestamp < as_utc(season.opens_at):

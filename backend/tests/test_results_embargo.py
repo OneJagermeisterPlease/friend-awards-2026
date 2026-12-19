@@ -32,7 +32,7 @@ def test_live_counts_and_legacy_deadline_for_final_results(organizer, participan
     set_old_schedule()
     set_clock(monkeypatch, DEADLINE - timedelta(seconds=1))
     vote = f"/api/nominations/{nomination}/vote"
-    payload = {"nominee_id": nominee["id"]}
+    payload = {"choices": [{"place": 1, "nominee_id": nominee["id"]}]}
     event = participant.get("/api/season").json()
     assert event["state"] == "voting"
     assert datetime.fromisoformat(event["closes_at"]) == DEADLINE

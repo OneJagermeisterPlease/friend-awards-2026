@@ -16,7 +16,7 @@ def test_tied_winners_and_private_counts(
     vote = f"/api/nominations/{nomination}/vote"
     assert telegram_login(visitor, "second-participant") == "/nominations"
     for client, nominee in zip((visitor, participant), nominees, strict=True):
-        assert client.put(vote, json={"nominee_id": nominee["id"]}).status_code == 200
+        assert client.put(vote, json={"choices": [{"place": 1, "nominee_id": nominee["id"]}]}).status_code == 200
     assert organizer.post("/api/admin/season/publish").status_code == 409
     with SessionFactory.begin() as db:
         closed_at = now(db) - timedelta(seconds=1)

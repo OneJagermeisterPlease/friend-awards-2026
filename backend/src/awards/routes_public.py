@@ -1,5 +1,5 @@
 from fastapi import APIRouter
-from sqlalchemy import or_, select
+from sqlalchemy import delete, or_, select
 
 from .catalog import catalog, get_nomination, get_nominee
 from .database import Database, now
@@ -33,24 +33,15 @@ def save_vote(nomination_id: int, choice: VoteChoice, user: TelegramUser, db: Da
     if phase(event, timestamp) != "voting":
         raise Problem(409, "voting_closed")
     nomination = get_nomination(db, nomination_id)
-    nominee = get_nominee(db, choice.nominee_id)
-    if nominee.nomination_id != nomination.id:
-        raise Problem(422, "wrong_nominee")
-    vote = db.get(Vote, (user.id, nomination_id))
-    if vote is None:
-        db.add(
-            Vote(
-                user_id=user.id,
-                nomination_id=nomination_id,
-                nominee_id=nominee.id,
-                updated_at=timestamp,
-            )
-        )
-    else:
-        vote.nominee_id = nominee.id
-        vote.updated_at = timestamp
+    for entry in choice.choices:
+        if get_nominee(db, entry.nominee_id).nomination_id != nomination.id:
+            raise Problem(422, "wrong_nominee")
+    db.execute(delete(Vote).where(Vote.user_id == user.id, Vote.nomination_id == nomination_id))
+    for entry in choice.choices:
+        db.add(Vote(user_id=user.id, nomination_id=nomination_id,
+                    place=entry.place, nominee_id=entry.nominee_id, updated_at=timestamp))
     db.commit()
-    return {"nominee_id": nominee.id}
+    return {"choices": [c.model_dump() for c in sorted(choice.choices, key=lambda c: c.place)]}
 
 
 @router.get("/results")

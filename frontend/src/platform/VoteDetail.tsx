@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorText, json } from './api'
 import { NomineeMedia } from './Media'
 import { NominationFrame } from './NominationFrame'
+import { Podium } from './Podium'
 import { useSite } from './SiteContext'
-import type { Nomination, Season } from './types'
+import type { Ballot, Nomination, Season } from './types'
 import { Empty, Notice, ScheduleLine, TelegramLoginLabel } from './ui'
 import { VotingCountdown } from './VotingCountdown'
+
+const signature = (ballot: Ballot) =>
+  JSON.stringify([...ballot].sort((a, b) => a.place - b.place))
 
 export function VoteDetail({
   nomination,
@@ -20,24 +24,55 @@ export function VoteDetail({
   onUpdate: () => void
 }) {
   const { session } = useSite()
-  const [picked, setPicked] = useState(nomination.vote)
-  const [saved, setSaved] = useState(nomination.vote)
+  const [picked, setPicked] = useState<Ballot>(nomination.ballot)
+  const [saved, setSaved] = useState<Ballot>(nomination.ballot)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [burst, setBurst] = useState(0)
+  const [expelled, setExpelled] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const open = season.state === 'voting'
   const canVote = open && session.data?.user?.can_vote === true
+  const changed = signature(picked) !== signature(saved)
+  useEffect(() => {
+    if (!changed) return
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [changed])
+
+  function place(nomineeId: number, rank?: number) {
+    if (busy || !canVote) return
+    const displaced = picked.find(
+      (entry) => entry.place === rank && entry.nominee_id !== nomineeId,
+    )
+    setExpelled(
+      nomination.nominees.find((n) => n.id === displaced?.nominee_id)?.title,
+    )
+    setPicked((previous) => [
+      ...previous.filter(
+        (entry) => entry.nominee_id !== nomineeId && entry.place !== rank,
+      ),
+      ...(rank ? [{ place: rank, nominee_id: nomineeId }] : []),
+    ])
+    setBurst((value) => value + 1)
+    setError('')
+  }
 
   async function saveVote(event: React.FormEvent) {
     event.preventDefault()
-    if (busy || picked === null || picked === saved || !canVote) return
+    if (busy || !changed || !canVote) return
     setBusy(true)
     setError('')
     try {
-      const result = await api<{ nominee_id: number }>(
+      const result = await api<{ choices: Ballot }>(
         `/api/nominations/${nomination.id}/vote`,
-        json('PUT', { nominee_id: picked }),
+        json('PUT', { choices: picked }),
       )
-      setSaved(result.nominee_id)
+      setSaved(result.choices)
+      setPicked(result.choices)
     } catch (error) {
       setError(errorText(error))
       session.refresh()
@@ -46,7 +81,10 @@ export function VoteDetail({
       onUpdate()
     }
   }
-
+  const entries = picked.flatMap((choice) => {
+    const nominee = nomination.nominees.find((n) => n.id === choice.nominee_id)
+    return nominee ? [{ ...nominee, rank: choice.place }] : []
+  })
   return (
     <main className="page nomination-detail">
       <Link className="button button--light back-link" to="/nominations">
@@ -66,57 +104,14 @@ export function VoteDetail({
       )}
       <VotingCountdown />
       <form onSubmit={saveVote}>
-        <fieldset className="vote-fieldset" disabled={busy}>
-          <legend className="visually-hidden">Претенденты</legend>
-          <div className="nominee-grid">
-            {nomination.nominees.map((nominee) => (
-              <article
-                className={`panel nominee-card${picked === nominee.id ? ' nominee-card--picked' : ''}`}
-                key={nominee.id}
-              >
-                <NomineeMedia nominee={nominee} />
-                <div className="nominee-card__text">
-                  <h2>{nominee.title}</h2>
-                  {nominee.description && <p>{nominee.description}</p>}
-                  {canVote ? (
-                    <label className="vote-choice">
-                      <input
-                        type="radio"
-                        name="nominee"
-                        value={nominee.id}
-                        checked={picked === nominee.id}
-                        onChange={() => setPicked(nominee.id)}
-                      />
-                      <span>
-                        {saved === nominee.id ? 'Ваш голос' : 'Выбрать'}
-                      </span>
-                      <span className="visually-hidden">
-                        {' '}
-                        за {nominee.title}
-                      </span>
-                    </label>
-                  ) : saved === nominee.id ? (
-                    <p className="saved-vote">Ваш голос</p>
-                  ) : null}
-                </div>
-              </article>
-            ))}
-          </div>
-        </fieldset>
-        {!nomination.nominees.length && (
-          <section className="panel">
-            <Empty>Претенденты ещё не добавлены.</Empty>
-          </section>
-        )}
-        {error && <Notice error>{error}</Notice>}
-        <div className="actions vote-actions">
+        <div className="actions vote-actions podium-save">
           {canVote && (
             <button
               type="submit"
               className="button"
-              disabled={busy || picked === null || picked === saved}
+              disabled={busy || !changed}
             >
-              {busy ? 'Сохраняем…' : 'Сохранить голос'}
+              {busy ? 'Сохраняем…' : 'Сохранить топ-3'}
             </button>
           )}
           {open && session.data && !canVote && (
@@ -127,18 +122,110 @@ export function VoteDetail({
               <TelegramLoginLabel />
             </Link>
           )}
+          <span className="saved-vote" role="status">
+            {changed
+              ? 'Есть несохранённые изменения'
+              : saved.length
+                ? `Топ-3 сохранён · мест ${saved.length} из 3`
+                : 'Пьедестал пуст'}
+          </span>
+        </div>
+        <section className="panel stack">
+          <h2>Ваш пьедестал</h2>
+          <p>
+            Выберите претендента и поставьте на место. Первое даёт 3 очка,
+            второе 2, третье 1. Можно занять часть мест, переставлять и снимать
+            до закрытия.
+          </p>
+          <Podium
+            entries={entries}
+            onRemove={canVote && !busy ? (id) => place(id) : undefined}
+            burst={burst}
+            expelled={expelled}
+          />
+        </section>
+        <fieldset className="vote-fieldset" disabled={busy}>
+          <legend className="visually-hidden">Претенденты</legend>
+          <div className="nominee-grid">
+            {nomination.nominees.map((nominee) => {
+              const rank = picked.find(
+                (entry) => entry.nominee_id === nominee.id,
+              )?.place
+              return (
+                <article
+                  className={`panel nominee-card${rank ? ' nominee-card--picked' : ''}`}
+                  key={nominee.id}
+                >
+                  <NomineeMedia nominee={nominee} />
+                  <div className="nominee-card__text">
+                    <h2>{nominee.title}</h2>
+                    {nominee.description && <p>{nominee.description}</p>}
+                    {rank && <p className="saved-vote">Ваше {rank} место</p>}
+                    {canVote && (
+                      <>
+                        <button
+                          type="button"
+                          className="button button--light"
+                          aria-expanded={selected === nominee.id}
+                          aria-controls={`places-${nominee.id}`}
+                          onClick={() =>
+                            setSelected(
+                              selected === nominee.id ? null : nominee.id,
+                            )
+                          }
+                        >
+                          Выбрать место для {nominee.title}
+                        </button>
+                        {selected === nominee.id && (
+                          <div
+                            className="place-picker"
+                            id={`places-${nominee.id}`}
+                            role="group"
+                            aria-label={`Место для ${nominee.title}`}
+                          >
+                            {[1, 2, 3].map((value) => (
+                              <button
+                                type="button"
+                                key={value}
+                                aria-pressed={rank === value}
+                                onClick={() => place(nominee.id, value)}
+                              >
+                                {value} место · {4 - value}{' '}
+                                {value === 3 ? 'очко' : 'очка'}
+                              </button>
+                            ))}
+                            {rank && (
+                              <button
+                                type="button"
+                                onClick={() => place(nominee.id)}
+                              >
+                                Снять
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        </fieldset>
+        {!nomination.nominees.length && (
+          <section className="panel">
+            <Empty>Претенденты ещё не добавлены.</Empty>
+          </section>
+        )}
+        {error && <Notice error>{error}</Notice>}
+        {!changed && (
           <Link
             className="button button--light"
             to={next ? `/nominations/${next.id}` : '/nominations'}
           >
             {next ? 'Следующая номинация' : 'К списку номинаций'}
           </Link>
-          {saved !== null && (
-            <span className="saved-vote" role="status">
-              Голос сохранён
-            </span>
-          )}
-        </div>
+        )}
       </form>
     </main>
   )
