@@ -67,6 +67,17 @@ export function MusicDock() {
     bonus ? bonusPlaylistUrl : null,
   )
 
+  useEffect(() => {
+    function pauseForParty() {
+      if (!document.querySelector('dialog.celebration[open]')) return
+      youtube.current?.pauseVideo()
+      audio.current?.pause()
+    }
+    window.addEventListener('awards-party-visibility', pauseForParty)
+    return () =>
+      window.removeEventListener('awards-party-visibility', pauseForParty)
+  }, [])
+
   const track = tracks[selected]
   const bonusTracks = bonusPlaylist.data ?? []
   const bonusTrack =

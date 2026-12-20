@@ -71,6 +71,12 @@ export function VoteDetail({
       const result = await api<{ choices: Ballot }>(
         `/api/nominations/${nomination.id}/vote`,
         json('PUT', { choices: picked }),
+        (response) =>
+          window.dispatchEvent(
+            new CustomEvent('awards-vote-saved', {
+              detail: response.headers.get('X-Awards-Bonus-Earned') === 'true',
+            }),
+          ),
       )
       setSaved(result.choices)
       setPicked(result.choices)

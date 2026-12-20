@@ -16,6 +16,7 @@ def enter_identity(
     name: str,
     invite_hash: str | None,
     username: str | None = None,
+    first_name: str | None = None,
 ) -> User:
     lock_season(db)
     access = None
@@ -34,6 +35,10 @@ def enter_identity(
     user.telegram_admin = bool(access and access.is_admin)
     if invite_hash:
         claim_invitation(db, user, invite_hash)
+    if access:
+        from .welcome import greet
+
+        greet(db, user, first_name, username or access.display_username, access.is_admin)
     return user
 
 

@@ -13,7 +13,16 @@ export type Season = {
 }
 
 export type User = { name: string; admin: boolean; can_vote: boolean }
-export type Session = { user: User | null }
+export type Session = {
+  user: User | null
+  welcome?: { id: string; text: string } | null
+}
+export type Bonus = {
+  eligible: boolean
+  completed: number
+  total: number
+  video_url: string | null
+}
 
 export type Nominee = {
   id: number

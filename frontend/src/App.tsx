@@ -1,6 +1,8 @@
-import { lazy, memo, Suspense, useEffect } from 'react'
+import { lazy, memo, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useMatch } from 'react-router-dom'
 import Cover from './Cover'
+import { WelcomeToast } from './platform/WelcomeToast'
+import { BonusReward } from './platform/BonusReward'
 import { AdminGate } from './platform/Gate'
 import { Header } from './platform/Header'
 import { LiquidGlassFilter } from './platform/LiquidGlassFilter'
@@ -41,6 +43,7 @@ const SiteBubbles = memo(ViewportBubbles)
 const SiteMusic = memo(MusicDock)
 
 function Site() {
+  const [partyOpen, setPartyOpen] = useState(false)
   const home = useMatch('/')
   const nominations = useMatch('/nominations/:id?')
   const showMusicAndBubbles = Boolean(home || nominations)
@@ -75,6 +78,11 @@ function Site() {
     <SiteContext.Provider value={{ session, season }}>
       <LiquidGlassFilter />
       <Header />
+      {!partyOpen && <WelcomeToast />}
+      <BonusReward
+        key={session.data?.welcome?.id ?? session.data?.user?.name ?? 'guest'}
+        onOpenChange={setPartyOpen}
+      />
       <Suspense fallback={null}>
         <Routes>
           <Route index element={<Cover />} />

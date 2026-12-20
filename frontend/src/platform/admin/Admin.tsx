@@ -5,6 +5,7 @@ import { Notice } from '../ui'
 import { useResource } from '../useResource'
 import { AccessList } from './AccessList'
 import { AdminResults } from './AdminResults'
+import { AdminBonus } from './AdminBonus'
 import { AdminMusic } from './AdminMusic'
 import { AdminSuggestions } from './AdminSuggestions'
 import { Invites } from './Invites'
@@ -35,6 +36,7 @@ export function Admin() {
         <NavLink to="/admin/suggestions">Предложения</NavLink>
         <NavLink to="/admin/invitations">Приглашения</NavLink>
         <NavLink to="/admin/access">Доступ</NavLink>
+        <NavLink to="/admin/bonus">Бонус</NavLink>
         <NavLink to="/admin/music">Музыка</NavLink>
         <NavLink to="/admin/results">Итоги</NavLink>
       </nav>
@@ -61,6 +63,7 @@ export function Admin() {
           />
           <Route path="invitations" element={<Invites />} />
           <Route path="access" element={<AccessList />} />
+          <Route path="bonus" element={<AdminBonus />} />
           <Route path="music" element={<AdminMusic />} />
           <Route
             path="suggestions"

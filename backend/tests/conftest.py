@@ -33,6 +33,7 @@ def pytest_configure():
 @pytest.fixture(autouse=True)
 def reset_database() -> Iterator[None]:
     from awards.database import Base, SessionFactory, engine, now
+    from awards.main import app as _app  # noqa: F401
     from awards.models_event import Season
 
     Base.metadata.drop_all(engine)

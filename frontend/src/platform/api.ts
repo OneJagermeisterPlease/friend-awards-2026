@@ -1,4 +1,7 @@
 const messages: Record<string, string> = {
+  bonus_locked: 'Заполни топ-3 во всех номинациях, чтобы открыть бонус.',
+  bonus_video_invalid:
+    'Загрузи MP4 с H.264 и AAC или WebM с VP8/VP9/AV1 и Opus/Vorbis, до 50 МБ.',
   access_denied:
     'Привет, я Еж Еблан, но меня админят не ебланы - тебе заходить сюда нельзя',
   access_missing: 'Участник уже удалён из списка. Обновите страницу.',
@@ -52,7 +55,11 @@ export function messageFor(code: string) {
   return messages[code] ?? 'Не удалось выполнить запрос. Попробуйте ещё раз.'
 }
 
-export async function api<T>(url: string, init?: RequestInit): Promise<T> {
+export async function api<T>(
+  url: string,
+  init?: RequestInit,
+  onResponse?: (response: Response) => void,
+): Promise<T> {
   const response = await fetch(url, init)
   if (!response.ok) {
     const { detail } = await response.json().catch(() => ({}))
@@ -61,6 +68,7 @@ export async function api<T>(url: string, init?: RequestInit): Promise<T> {
     }
     throw new Error(messageFor(typeof detail === 'string' ? detail : ''))
   }
+  onResponse?.(response)
   return response.status === 204 ? (undefined as T) : response.json()
 }
 

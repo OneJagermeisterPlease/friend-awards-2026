@@ -5,9 +5,11 @@ import { Scene, type Object3D } from 'three'
 export function SceneActivity({
   mode = 'always',
   onReady,
+  party = false,
 }: {
   mode?: 'always' | 'demand'
   onReady?: () => void
+  party?: boolean
 }) {
   const { gl, scene, camera, setFrameloop, invalidate } = useThree()
   const [error, setError] = useState<unknown>(null)
@@ -19,7 +21,10 @@ export function SceneActivity({
     let ready = !onReady
     const visibility = gl.domElement.style.visibility
     function update() {
-      const active = ready && visible && document.visibilityState === 'visible'
+      const obscured =
+        !party && document.querySelector('dialog.celebration[open]') !== null
+      const active =
+        ready && visible && !obscured && document.visibilityState === 'visible'
       setFrameloop(active ? mode : 'never')
       if (active) invalidate()
     }
@@ -29,6 +34,7 @@ export function SceneActivity({
     })
     observer.observe(gl.domElement)
     document.addEventListener('visibilitychange', update)
+    window.addEventListener('awards-party-visibility', update)
     update()
     async function warmup() {
       // Компилируем отдельные объекты с теми же источниками света.
@@ -74,8 +80,9 @@ export function SceneActivity({
       gl.domElement.style.setProperty('visibility', visibility)
       observer.disconnect()
       document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('awards-party-visibility', update)
     }
-  }, [gl, scene, camera, setFrameloop, invalidate, mode, onReady])
+  }, [gl, scene, camera, setFrameloop, invalidate, mode, onReady, party])
 
   return null
 }

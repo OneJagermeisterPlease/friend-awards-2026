@@ -5,7 +5,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from .crypto import digest, token
-from .database import now
+from .database import as_utc, now
 from .identities import SESSION_COOKIE
 from .models_auth import LoginSession, User
 from .settings import settings
@@ -17,9 +17,13 @@ def issue_session(db: Session, response: Response, user: User, previous: str | N
     if previous:
         db.execute(delete(LoginSession).where(LoginSession.token_hash == digest(previous)))
     raw = token()
+    greeting = getattr(user, "login_greeting", None)
+    user.welcome = {"id": as_utc(timestamp + timedelta(days=14)).isoformat(),
+                    "text": greeting} if greeting else None
     db.add(
         LoginSession(
-            token_hash=digest(raw), user_id=user.id, expires_at=timestamp + timedelta(days=14)
+            token_hash=digest(raw), user_id=user.id, expires_at=timestamp + timedelta(days=14),
+            greeting=greeting,
         )
     )
     db.commit()

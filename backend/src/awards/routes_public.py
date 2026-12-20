@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from sqlalchemy import delete
 
+from .bonus import progress
 from .catalog import catalog, get_nomination, get_nominee
 from .database import Database, now
 from .errors import Problem
@@ -26,7 +27,8 @@ def nominations(user: OptionalUser, db: Database):
 
 
 @router.put("/nominations/{nomination_id}/vote")
-def save_vote(nomination_id: int, choice: VoteChoice, user: TelegramUser, db: Database):
+def save_vote(nomination_id: int, choice: VoteChoice, user: TelegramUser, db: Database,
+              response: Response):
     event = lock_season(db)
     timestamp = now(db)
     if phase(event, timestamp) != "voting":
@@ -35,11 +37,15 @@ def save_vote(nomination_id: int, choice: VoteChoice, user: TelegramUser, db: Da
     for entry in choice.choices:
         if get_nominee(db, entry.nominee_id).nomination_id != nomination.id:
             raise Problem(422, "wrong_nominee")
+    was_complete = progress(db, user)["eligible"]
     db.execute(delete(Vote).where(Vote.user_id == user.id, Vote.nomination_id == nomination_id))
     for entry in choice.choices:
         db.add(Vote(user_id=user.id, nomination_id=nomination_id,
                     place=entry.place, nominee_id=entry.nominee_id, updated_at=timestamp))
+    db.flush()
+    complete = progress(db, user)["eligible"]
     db.commit()
+    response.headers["X-Awards-Bonus-Earned"] = str(complete and not was_complete).lower()
     return {"choices": [c.model_dump() for c in sorted(choice.choices, key=lambda c: c.place)]}
 
 

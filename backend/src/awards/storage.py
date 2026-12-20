@@ -10,7 +10,7 @@ from .bucket_media import serve_bucket
 from .errors import Problem
 from .settings import settings
 
-TYPES = {"webp": "image/webp", "mp4": "video/mp4", "mp3": "audio/mpeg"}
+TYPES = {"webp": "image/webp", "mp4": "video/mp4", "webm": "video/webm", "mp3": "audio/mpeg"}
 MEDIA_KEY = re.compile(r"[a-f0-9]{32}\.(" + "|".join(TYPES) + r")")
 
 

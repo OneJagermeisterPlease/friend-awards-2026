@@ -6,7 +6,7 @@ from sqlalchemy import select
 
 from .access import by_id
 from .crypto import digest
-from .database import Database, now
+from .database import Database, as_utc, now
 from .errors import Problem
 from .models_auth import LoginSession, User
 from .models_telegram import TelegramContact
@@ -39,11 +39,14 @@ def current_user(request: Request, db: Database) -> User | None:
 def resolve_user(cookie: str | None, db) -> User | None:
     if cookie is None or len(cookie) > 100:
         return None
-    user = db.scalar(
-        select(User)
+    found = db.execute(
+        select(User, LoginSession)
         .join(LoginSession)
         .where(LoginSession.token_hash == digest(cookie), LoginSession.expires_at > now(db))
-    )
+    ).first()
+    user, login = found if found else (None, None)
+    if user:
+        user.welcome = {"id": as_utc(login.expires_at).isoformat(), "text": login.greeting} if login.greeting else None
     if can_vote(user):
         access = by_id(db, user.subject)
         contact = db.get(TelegramContact, user.subject)

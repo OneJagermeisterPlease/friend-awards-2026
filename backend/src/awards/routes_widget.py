@@ -33,8 +33,8 @@ def login(payload: WidgetLogin, request: Request, response: Response, db: Databa
         raise Problem(400, "login_expired")
     user = enter_identity(
         db, TELEGRAM_ISSUER, subject, name, digest(payload.invite) if payload.invite else None,
-        username=payload.identity.username,
+        username=payload.identity.username, first_name=payload.identity.first_name,
     )
     db.add(TelegramReceipt(signature=payload.identity.hash, expires_at=timestamp + timedelta(minutes=6)))
     issue_session(db, response, user, request.cookies.get(SESSION_COOKIE))
-    return {"user": user_view(user)}
+    return {"user": user_view(user), "welcome": user.welcome}

@@ -18,7 +18,10 @@ router = APIRouter(prefix="/api")
 
 @router.get("/session")
 def session(user: OptionalUser):
-    return {"user": user_view(user) if user else None}
+    result = {"user": user_view(user) if user else None}
+    if getattr(user, "welcome", None):
+        result["welcome"] = user.welcome
+    return result
 
 
 @router.post("/auth/admin")

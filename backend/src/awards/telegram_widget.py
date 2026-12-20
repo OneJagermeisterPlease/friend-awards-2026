@@ -11,7 +11,7 @@ class WidgetIdentity(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: int = Field(gt=0, lt=2**63)
-    first_name: str = Field(min_length=1, max_length=256)
+    first_name: str = Field(default="", max_length=256)
     last_name: str | None = Field(default=None, max_length=256)
     username: str | None = Field(default=None, max_length=64)
     photo_url: str | None = Field(default=None, max_length=2048)
@@ -23,7 +23,7 @@ def verify_widget(identity: WidgetIdentity, timestamp: float) -> tuple[str, str]
     token = settings.telegram_bot_token.get_secret_value()
     if not token or not settings.telegram_bot_username:
         raise Problem(503, "telegram_unavailable")
-    values = identity.model_dump(exclude_none=True, exclude={"hash"})
+    values = identity.model_dump(exclude_none=True, exclude_unset=True, exclude={"hash"})
     data = "\n".join(f"{key}={values[key]}" for key in sorted(values))
     expected = new(sha256(token.encode()).digest(), data.encode(), sha256).hexdigest()
     if not compare_digest(expected, identity.hash):

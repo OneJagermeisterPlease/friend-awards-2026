@@ -4,6 +4,7 @@ from sqlalchemy import text
 
 from . import (
     routes_access_admin,
+    routes_bonus,
     routes_bonus_music,
     routes_event_admin,
     routes_frames_admin,
@@ -33,6 +34,7 @@ async def problem_response(request: Request, error: Problem):
 
 for module in (
     routes_access_admin,
+    routes_bonus,
     routes_bonus_music,
     routes_session,
     routes_login,

@@ -14,7 +14,7 @@ from awards.models_telegram import TelegramContact
 
 def messages():
     with SessionFactory() as db:
-        return list(db.scalars(select(BotMessage).order_by(BotMessage.id)))
+        return list(db.scalars(select(BotMessage).where(BotMessage.category != "welcome").order_by(BotMessage.id)))
 
 
 def administrator():
