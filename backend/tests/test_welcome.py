@@ -1,7 +1,7 @@
 import pytest
+from login_helpers import TOKEN, login
 from pydantic import SecretStr
 from sqlalchemy import select
-from widget_helpers import TOKEN, register, signed_identity
 
 from awards.database import SessionFactory
 from awards.models_access import BotMessage
@@ -24,38 +24,33 @@ def test_admin_pool_is_separate(monkeypatch):
     assert choose_greeting(None, "admin", True) == ADMIN_GREETINGS[0].format(name="@admin")
 
 
-def test_first_login_queues_same_greeting_only_once(visitor, monkeypatch):
+def test_login_keeps_greeting_on_site_without_bot_messages(visitor, monkeypatch):
     monkeypatch.setattr(settings, "telegram_bot_token", SecretStr(TOKEN))
     monkeypatch.setattr(settings, "telegram_bot_username", "test_awards_bot")
-    register()
-    identity = signed_identity(last_name="Фамилия")
-    result = visitor.post("/api/auth/telegram/widget", json={"identity": identity}).json()
+    result = login(visitor).json()
     assert result["welcome"]["text"] in [t.format(name="Максим") for t in GREETINGS]
     assert visitor.get("/api/session").json()["welcome"] == result["welcome"]
     with SessionFactory() as db:
         messages = list(db.scalars(select(BotMessage).where(BotMessage.category == "welcome")))
-        assert len(messages) == 1 and messages[0].text == result["welcome"]["text"]
+        assert messages == []
     assert visitor.post("/api/auth/logout").status_code == 204
-    identity = signed_identity(auth_date=identity["auth_date"] + 1, first_name=None)
-    second = visitor.post("/api/auth/telegram/widget", json={"identity": identity})
+    second = login(visitor, first_name=None)
     assert second.status_code == 200
     assert "@alyonado" in second.json()["welcome"]["text"]
     assert second.json()["welcome"]["id"] != result["welcome"]["id"]
     with SessionFactory() as db:
-        assert len(list(db.scalars(select(BotMessage).where(BotMessage.category == "welcome")))) == 1
+        assert not list(db.scalars(select(BotMessage)))
 
 
 def test_denied_login_does_not_greet(visitor, monkeypatch):
     monkeypatch.setattr(settings, "telegram_bot_token", SecretStr(TOKEN))
     monkeypatch.setattr(settings, "telegram_bot_username", "test_awards_bot")
-    response = visitor.post("/api/auth/telegram/widget", json={
-        "identity": signed_identity(username="outsider"),
-    })
+    response = login(visitor, username="outsider")
     assert response.status_code == 403
     with SessionFactory() as db:
         assert db.scalar(select(BotMessage).where(BotMessage.category == "welcome")) is None
 
 
-def test_legacy_without_first_name_uses_bound_username(participant):
+def test_login_greeting_uses_telegram_first_name(participant):
     greeting = participant.get("/api/session").json()["welcome"]["text"]
-    assert "@fixture_participant" in greeting and "{name}" not in greeting
+    assert "Участник" in greeting and "{name}" not in greeting

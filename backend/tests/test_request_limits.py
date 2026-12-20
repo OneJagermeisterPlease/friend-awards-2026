@@ -14,7 +14,7 @@ def test_member_rate_limit_and_cooldown(participant):
     assert response.headers["cache-control"] == "private, no-store"
     participant.get("/api/session")
     with SessionFactory.begin() as db:
-        assert len(list(db.scalars(select(BotMessage).where(BotMessage.category == "user")))) == 1
+        assert not list(db.scalars(select(BotMessage)))
         for window in db.scalars(select(RequestWindow)):
             window.started_at = now(db) - timedelta(seconds=61)
     assert participant.get("/api/session").status_code == 200

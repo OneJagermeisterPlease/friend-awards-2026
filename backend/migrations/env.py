@@ -6,6 +6,7 @@ from awards import (
     models_bonus,
     models_event,
     models_jobs,
+    models_login,
     models_suggestions,
     models_telegram,
 )
@@ -13,6 +14,7 @@ from awards.database import Base, engine
 
 metadata = Base.metadata
 registered_tables = (
+    models_login.TelegramLoginCode,
     models_auth.User,
     models_bonus.BonusVideo,
     models_access.TelegramAccess,

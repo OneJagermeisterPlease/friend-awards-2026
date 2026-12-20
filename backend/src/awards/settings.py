@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         return self.site_url.startswith("https://")
 
     @property
-    def telegram_widget_configured(self) -> bool:
+    def telegram_bot_configured(self) -> bool:
         return bool(self.telegram_bot_username and self.telegram_bot_token.get_secret_value())
 
     @property

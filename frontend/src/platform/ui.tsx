@@ -52,7 +52,7 @@ export function TelegramLoginLabel() {
         height={24}
         alt=""
       />
-      <span>Войти через Telegram</span>
+      <span>Войти через ежика в ТГ</span>
     </>
   )
 }

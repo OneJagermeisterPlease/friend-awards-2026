@@ -29,7 +29,7 @@ async def api_safety(request: Request, call_next):
     try:
         await run_in_threadpool(observe, request, response.status_code)
     except SQLAlchemyError:
-        logging.getLogger(__name__).warning("Не удалось поставить уведомление в очередь")
+        logging.getLogger(__name__).warning("Не удалось записать событие ограничения запроса")
     response.headers.setdefault("Cache-Control", "private, no-store")
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"

@@ -4,7 +4,6 @@ from ipaddress import ip_address
 
 from sqlalchemy import case, delete
 
-from .bot_notices import deny, violation
 from .database import SessionFactory, now
 from .identities import SESSION_COOKIE, TELEGRAM_ISSUER, resolve_user
 from .models_access import RequestWindow
@@ -45,8 +44,6 @@ def observe(request, status):
     path = request.url.path
     if problem == "access_denied" and subject:
         logger.warning("Отказ Telegram %s: access_denied", subject)
-        with SessionFactory.begin() as db:
-            deny(db, subject)
         return
     reason = None
     if status == 429:
@@ -61,8 +58,7 @@ def observe(request, status):
     if reason:
         actor = getattr(request.state, "actor", None)
         if actor:
-            with SessionFactory.begin() as db:
-                violation(db, *actor, reason)
+            logger.warning("Telegram %s: %s", actor[0], reason)
         else:
             logger.warning("Гость: %s", reason)
 

@@ -1,8 +1,5 @@
 import random
 
-from .bot_notices import enqueue
-from .models_bonus import WelcomeReceipt
-
 GREETINGS = (
     "Здарова, {name}! Я Еж Еблан, и я тебя ждал, сука, как ёжик ждёт тумана. Проходи, голосуй, не разъёбывай пьедестал",
     "Опа, {name} подъехал! Еж Еблан одобряет. Фейсконтроль пройден, иголки убраны, можешь заходить, охуенный ты наш",
@@ -24,6 +21,3 @@ def choose_greeting(first_name, username, admin=False):
 def greet(db, user, name, username, admin):
     text = choose_greeting(name, username, admin)
     user.login_greeting = text
-    if db.get(WelcomeReceipt, user.id) is None:
-        enqueue(db, user.subject, text, "welcome")
-        db.add(WelcomeReceipt(user_id=user.id))

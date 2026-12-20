@@ -1,34 +1,39 @@
-from sqlalchemy.orm import Session
+import logging
 
-from .access import eligible
-from .bot_notices import deny
-from .database import now
-from .models_telegram import TelegramContact, TelegramPollState
+from .bot_confirm import confirm, edit_replies
+from .bot_login import start
+from .database import SessionFactory, now
+from .models_telegram import TelegramPollState
+from .telegram_bot import BotUnavailable
+
+logger = logging.getLogger(__name__)
 
 
-def record_updates(db: Session, updates: list[dict]) -> None:
+def record_updates(db, updates):
     cursor = db.get(TelegramPollState, 1)
     if cursor is None:
         cursor = TelegramPollState(id=1, next_update=0)
         db.add(cursor)
     for update in updates:
-        update_id = update["update_id"]
-        if update_id < cursor.next_update:
-            continue
-        message = update.get("message", {})
-        sender, chat = message.get("from", {}), message.get("chat", {})
-        if (chat.get("type") == "private" and not sender.get("is_bot", True)
-                and chat.get("id") == sender.get("id")):
-            subject = str(sender["id"])
-            contact = db.get(TelegramContact, subject)
-            if contact is None:
-                contact = TelegramContact(telegram_id=subject)
-                db.add(contact)
-                db.flush()
-            command = message.get("text", "").split(maxsplit=1)
-            if command and command[0].split("@", 1)[0] == "/start":
-                contact.started_at = contact.started_at or now(db)
-            if eligible(db, subject, sender.get("username")) is None:
-                deny(db, subject)
-        cursor.next_update = update_id + 1
+        cursor.next_update = max(cursor.next_update, update["update_id"] + 1)
     cursor.checked_at = now(db)
+
+
+def process_updates(bot, updates):
+    for update in updates:
+        with SessionFactory.begin() as db:
+            cursor = db.get(TelegramPollState, 1)
+            if cursor and update["update_id"] < cursor.next_update:
+                continue
+            # До сетевой отправки: после сбоя /start не отправится второй раз.
+            record_updates(db, [update])
+        try:
+            if "message" in update:
+                start(bot, update["message"])
+            elif "callback_query" in update:
+                confirm(bot, update["callback_query"])
+        except BotUnavailable as error:
+            if error.status in {409, 429}:
+                raise
+            logger.warning("Сетевой сбой ответа Telegram; повтори вход на сайте")
+    edit_replies(bot)

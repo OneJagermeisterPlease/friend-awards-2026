@@ -3,6 +3,7 @@ from fastapi.exception_handlers import http_exception_handler
 from sqlalchemy import text
 
 from . import (
+    models_login,  # noqa: F401
     routes_access_admin,
     routes_bonus,
     routes_bonus_music,
@@ -16,7 +17,6 @@ from . import (
     routes_session,
     routes_suggestions,
     routes_voting_admin,
-    routes_widget,
 )
 from .database import Database
 from .errors import Problem
@@ -45,7 +45,6 @@ for module in (
     routes_nominations_admin,
     routes_nominees_admin,
     routes_suggestions,
-    routes_widget,
     routes_voting_admin,
 ):
     app.include_router(module.router)

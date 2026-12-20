@@ -1,9 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from bot_helpers import register
 from conftest import make_client
+from login_helpers import TOKEN, login
 from pydantic import SecretStr
-from widget_helpers import TOKEN, register, signed_identity
 
 from awards.settings import settings
 
@@ -12,10 +13,6 @@ from awards.settings import settings
 def configure(monkeypatch):
     monkeypatch.setattr(settings, "telegram_bot_token", SecretStr(TOKEN))
     monkeypatch.setattr(settings, "telegram_bot_username", "test_bot")
-
-
-def login(client, subject=1234567890123, **changes):
-    return client.post("/api/auth/telegram/widget", json={"identity": signed_identity(subject, **changes)})
 
 
 def test_binding_survives_rename_and_blocks_username_reuse(visitor, organizer):
@@ -63,10 +60,9 @@ def test_concurrent_first_binding_has_one_winner(organizer):
         assert sorted(pool.map(enter, (111, 222))) == [200, 403]
 
 
-def test_site_denial_queues_exact_bot_text_after_private_start(visitor):
+def test_site_denial_does_not_queue_bot_messages(visitor):
     from sqlalchemy import select
 
-    from awards.access import DENIAL
     from awards.database import SessionFactory
     from awards.models_access import BotMessage
 
@@ -75,5 +71,4 @@ def test_site_denial_queues_exact_bot_text_after_private_start(visitor):
     assert response.status_code == 403
     with SessionFactory() as db:
         messages = list(db.scalars(select(BotMessage)))
-        assert len(messages) == 1 and messages[0].text == DENIAL
-        assert messages[0].chat_id == "1234567890123"
+        assert messages == []

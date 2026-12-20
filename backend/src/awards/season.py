@@ -87,6 +87,6 @@ def season_view(db: Session, season: Season) -> dict:
         "timezone": season.timezone,
         "state": phase(season, timestamp),
         "server_time": timestamp,
-        "telegram": settings.telegram_widget_configured or settings.telegram_configured,
+        "telegram": settings.telegram_bot_configured,
         "telegram_bot_username": settings.telegram_bot_username,
     }

@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { messageFor } from './api'
-import { TelegramWidget } from './TelegramWidget'
+import { TelegramLogin } from './TelegramLogin'
 import { useSite } from './SiteContext'
 import { Notice, TelegramLoginLabel } from './ui'
 
@@ -26,11 +26,7 @@ export function Login() {
         )}
         {!season.data && !season.error && <Notice>Загружаем настройки…</Notice>}
         {season.data?.telegram ? (
-          <TelegramWidget
-            username={season.data.telegram_bot_username}
-            next={next}
-            invite={invite}
-          />
+          <TelegramLogin next={next} invite={invite} />
         ) : (
           season.data && (
             <>

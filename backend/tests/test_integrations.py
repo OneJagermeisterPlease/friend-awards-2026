@@ -1,52 +1,26 @@
 from urllib.parse import parse_qs, urlparse
 
 from access_helpers import allow
-from pydantic import SecretStr
-from sqlalchemy import select
 from test_round import create_nominee
 from video_fixture import make_test_clip
 
-from awards import routes_login
-from awards.crypto import pkce_challenge
-from awards.database import SessionFactory, now
-from awards.models_auth import LoginAttempt
-from awards.models_telegram import TelegramContact
-from awards.settings import PROJECT, settings
+from awards.settings import PROJECT
 from awards.worker import process
 
 
-def test_telegram_invite_binds_after_callback(organizer, participant, visitor, monkeypatch):
-    monkeypatch.setattr(settings, "telegram_client_id", "123")
-    monkeypatch.setattr(settings, "telegram_client_secret", SecretStr("mock"))
-    first, second = allow("first"), allow("second")
-    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("first", "Друг", first))
-    with SessionFactory.begin() as db:
-        for subject in ("first", "second"):
-            db.add(TelegramContact(telegram_id=subject, started_at=now(db)))
+def test_telegram_invite_binds_after_confirmation(organizer, participant, visitor, monkeypatch):
+    from login_helpers import configure, login
+
+    configure(monkeypatch)
     invitation = organizer.post("/api/admin/invitations", json={"label": "Для друга"})
     assert invitation.status_code == 201
     token = parse_qs(urlparse(invitation.json()["url"]).query)["invite"][0]
-    start = visitor.get("/api/auth/telegram", params={"invite": token, "next": "/nominations/42"})
-    assert start.is_redirect
-    fields = parse_qs(urlparse(start.headers["location"]).query)
-    with SessionFactory() as db:
-        verifier = db.scalar(select(LoginAttempt.verifier))
-    assert fields["code_challenge"] == [pkce_challenge(verifier)]
-    assert fields["code_challenge_method"] == ["S256"]
-    callback = visitor.get(
-        "/api/auth/telegram/callback", params={"code": "fake", "state": fields["state"][0]}
-    )
-    assert callback.headers["location"] == "/nominations/42"
+    response = login(visitor, "first", username=allow("first"), invite=token)
+    assert response.status_code == 200
     assert visitor.get("/api/session").json()["user"]["can_vote"]
-    replay = visitor.get(
-        "/api/auth/telegram/callback", params={"code": "fake", "state": fields["state"][0]}
-    )
-    assert replay.headers["location"] == "/login?error=login_expired"
-    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("second", "Другой", second))
-    start = participant.get("/api/auth/telegram", params={"invite": token})
-    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
-    denied = participant.get("/api/auth/telegram/callback", params={"code": "fake", "state": state})
-    assert denied.headers["location"] == "/login?error=invite_invalid"
+    assert visitor.post("/api/auth/telegram/complete", json={}).status_code == 400
+    denied = login(participant, "second", username=allow("second"), invite=token)
+    assert denied.status_code == 403 and denied.json()["detail"] == "invite_invalid"
     assert organizer.delete(f"/api/admin/invitations/{invitation.json()['id']}").status_code == 204
     assert visitor.get("/api/session").json()["user"]["can_vote"]
 
