@@ -5,6 +5,7 @@ from threading import Event
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from .bot_delivery import deliver
 from .bot_updates import record_updates
 from .database import SessionFactory, engine
 from .models_telegram import TelegramPollState
@@ -34,6 +35,7 @@ def run():
                                        allowed_updates=["message"])
                     with SessionFactory.begin() as db:
                         record_updates(db, updates)
+                    deliver(bot)
                 except (BotUnavailable, SQLAlchemyError, KeyError, TypeError):
                     logger.warning("Не удалось обновить список участников Telegram, повтор через 5 с")
                     stop.wait(5)

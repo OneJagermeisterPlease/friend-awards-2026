@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import Depends, Request
 from sqlalchemy import select
 
+from .access import by_id
 from .crypto import digest
 from .database import Database, now
 from .errors import Problem
@@ -17,7 +18,11 @@ SESSION_COOKIE = "awards_session"
 
 
 def is_admin(user: User | None) -> bool:
-    if user is None or user.issuer != ADMIN_ISSUER:
+    if user is None:
+        return False
+    if user.issuer == TELEGRAM_ISSUER:
+        return getattr(user, "telegram_admin", False)
+    if user.issuer != ADMIN_ISSUER:
         return False
     configured = settings.admin_token.get_secret_value()
     return bool(configured) and compare_digest(user.subject, digest(configured))
@@ -28,7 +33,10 @@ def can_vote(user: User | None) -> bool:
 
 
 def current_user(request: Request, db: Database) -> User | None:
-    cookie = request.cookies.get(SESSION_COOKIE)
+    return resolve_user(request.cookies.get(SESSION_COOKIE), db)
+
+
+def resolve_user(cookie: str | None, db) -> User | None:
     if cookie is None or len(cookie) > 100:
         return None
     user = db.scalar(
@@ -36,8 +44,12 @@ def current_user(request: Request, db: Database) -> User | None:
         .join(LoginSession)
         .where(LoginSession.token_hash == digest(cookie), LoginSession.expires_at > now(db))
     )
-    if can_vote(user) and db.get(TelegramContact, user.subject) is None:
-        return None
+    if can_vote(user):
+        access = by_id(db, user.subject)
+        contact = db.get(TelegramContact, user.subject)
+        if access is None or not access.enabled or contact is None or contact.started_at is None:
+            return None
+        user.telegram_admin = access.is_admin
     return user if can_vote(user) or is_admin(user) else None
 
 

@@ -1,11 +1,19 @@
 from alembic import context
 
-from awards import models_auth, models_event, models_jobs, models_suggestions, models_telegram
+from awards import (
+    models_access,
+    models_auth,
+    models_event,
+    models_jobs,
+    models_suggestions,
+    models_telegram,
+)
 from awards.database import Base, engine
 
 metadata = Base.metadata
 registered_tables = (
     models_auth.User,
+    models_access.TelegramAccess,
     models_telegram.TelegramContact,
     models_event.Season,
     models_jobs.IconJob,

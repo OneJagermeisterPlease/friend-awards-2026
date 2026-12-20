@@ -70,6 +70,9 @@ export function AdminLogin() {
             {busy ? 'Проверяем токен…' : 'Войти в админку'}
           </button>
         </form>
+        <Link className="button button--light" to="/login">
+          Войти через Telegram
+        </Link>
         <Link className="button button--light" to="/nominations">
           К номинациям
         </Link>

@@ -71,11 +71,11 @@ def test_legacy_login_cannot_bypass_bot_membership(visitor, monkeypatch):
 
     monkeypatch.setattr(settings, "telegram_client_id", "123")
     monkeypatch.setattr(settings, "telegram_client_secret", SecretStr("fake"))
-    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("outsider", "Чужой"))
+    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("outsider", "Чужой", "stranger_not_in_list"))
     begin = visitor.get("/api/auth/telegram")
     state = parse_qs(urlsplit(begin.headers["location"]).query)["state"][0]
     response = visitor.get("/api/auth/telegram/callback", params={"code": "fake", "state": state})
-    assert response.headers["location"] == "/login?error=telegram_start_required"
+    assert response.headers["location"] == "/login?error=access_denied"
 
 
 def test_old_login_link_opens_widget(visitor):

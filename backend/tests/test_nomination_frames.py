@@ -22,5 +22,6 @@ def test_organizer_can_change_a_nomination_frame_during_voting(organizer, partic
     public = visitor.get("/api/nominations").json()[0]
     assert public["frame"] == frame
     assert public["title"] == "Мем года"
-    assert public["nominees"] == [first, second]
+    assert public["nominees"] == []
+    assert participant.get("/api/nominations").json()[0]["nominees"] == [first, second]
     assert organizer.get("/api/admin/overview").json()["nominations"][0]["frame"] == frame

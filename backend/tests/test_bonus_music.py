@@ -81,3 +81,18 @@ def test_secret_playlist_keeps_each_upload_and_removes_only_selected_track(
     assert visitor.get(BONUS_PLAYLIST).json() == [second]
     assert visitor.get(BONUS_TRACK, params={"v": first["version"]}).status_code == 404
     assert visitor.get(BONUS_TRACK, params={"v": second["version"]}).status_code == 200
+
+
+def test_accel_authorization_keeps_bonus_music_public(organizer, visitor, monkeypatch):
+    from awards.database import SessionFactory
+    from awards.models_event import BonusTrack
+    from awards.settings import settings
+
+    key = "c" * 32 + ".mp3"
+    with SessionFactory.begin() as db:
+        db.add(BonusTrack(season_id=1, key=key, title="Праздничная музыка"))
+    (settings.storage_dir / key).parent.mkdir(parents=True, exist_ok=True)
+    (settings.storage_dir / key).write_bytes(b"music")
+    monkeypatch.setattr(settings, "media_accel_redirect", True)
+    assert visitor.get("/api/media-access/" + key).status_code == 204
+    assert visitor.get("/api/music/bonus").headers["x-accel-redirect"].endswith(key)

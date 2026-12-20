@@ -34,13 +34,14 @@ def test_vote_in_every_nomination_change_and_public_top_three(
                 db.flush()
                 db.add(Vote(user_id=user.id, nomination_id=categories[1],
                             nominee_id=options[1][index]["id"], updated_at=now(db)))
-    assert visitor.get("/api/results").status_code == 409
+    assert visitor.get("/api/results").status_code == 401
     assert organizer.get("/api/admin/results").status_code == 200
     with SessionFactory.begin() as db:
         closed = now(db) - timedelta(seconds=1)
         db.get(Season, 1).closes_at = closed
     monkeypatch.setattr(season, "RESULTS_AVAILABLE_FROM", closed)
-    result = visitor.get("/api/results")
+    assert visitor.get("/api/results").status_code == 401
+    result = participant.get("/api/results")
     assert result.status_code == 200
     podium = result.json()[1]["podium"]
     assert [(entry["rank"], entry["votes"]) for entry in podium] == [(1, 5), (2, 3), (2, 3)]

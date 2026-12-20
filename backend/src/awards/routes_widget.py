@@ -26,12 +26,14 @@ class WidgetLogin(BaseModel):
 def login(payload: WidgetLogin, request: Request, response: Response, db: Database):
     timestamp = now(db)
     subject, name = verify_widget(payload.identity, timestamp.timestamp())
+    request.state.telegram_subject = subject
     lock_season(db)
     db.execute(delete(TelegramReceipt).where(TelegramReceipt.expires_at <= timestamp))
     if db.get(TelegramReceipt, payload.identity.hash) is not None:
         raise Problem(400, "login_expired")
     user = enter_identity(
-        db, TELEGRAM_ISSUER, subject, name, digest(payload.invite) if payload.invite else None
+        db, TELEGRAM_ISSUER, subject, name, digest(payload.invite) if payload.invite else None,
+        username=payload.identity.username,
     )
     db.add(TelegramReceipt(signature=payload.identity.hash, expires_at=timestamp + timedelta(minutes=6)))
     issue_session(db, response, user, request.cookies.get(SESSION_COOKIE))

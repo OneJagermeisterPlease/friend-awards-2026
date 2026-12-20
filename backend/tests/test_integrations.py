@@ -1,5 +1,6 @@
 from urllib.parse import parse_qs, urlparse
 
+from access_helpers import allow
 from pydantic import SecretStr
 from sqlalchemy import select
 from test_round import create_nominee
@@ -17,7 +18,8 @@ from awards.worker import process
 def test_telegram_invite_binds_after_callback(organizer, participant, visitor, monkeypatch):
     monkeypatch.setattr(settings, "telegram_client_id", "123")
     monkeypatch.setattr(settings, "telegram_client_secret", SecretStr("mock"))
-    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("first", "Друг"))
+    first, second = allow("first"), allow("second")
+    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("first", "Друг", first))
     with SessionFactory.begin() as db:
         for subject in ("first", "second"):
             db.add(TelegramContact(telegram_id=subject, started_at=now(db)))
@@ -40,7 +42,7 @@ def test_telegram_invite_binds_after_callback(organizer, participant, visitor, m
         "/api/auth/telegram/callback", params={"code": "fake", "state": fields["state"][0]}
     )
     assert replay.headers["location"] == "/login?error=login_expired"
-    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("second", "Другой"))
+    monkeypatch.setattr(routes_login, "exchange_identity", lambda *_: ("second", "Другой", second))
     start = participant.get("/api/auth/telegram", params={"invite": token})
     state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
     denied = participant.get("/api/auth/telegram/callback", params={"code": "fake", "state": state})
@@ -49,7 +51,7 @@ def test_telegram_invite_binds_after_callback(organizer, participant, visitor, m
     assert visitor.get("/api/session").json()["user"]["can_vote"]
 
 
-def test_icon_worker_and_video(organizer, visitor, icon_provider):
+def test_icon_worker_and_video(organizer, participant, visitor, icon_provider):
     assets = PROJECT / "frontend" / "src" / "assets"
     created = organizer.post("/api/admin/nominations", json={"title": "Ёж года"}).json()
     assert created["icon_status"] == "queued"
@@ -81,5 +83,7 @@ def test_icon_worker_and_video(organizer, visitor, icon_provider):
     assert partial.status_code == 206 and len(partial.content) == 64
     create_nominee(organizer, created["id"], "Фото")
     assert organizer.post("/api/admin/season/schedule").status_code == 200
-    assert visitor.get(nominee["poster_url"]).headers["content-type"] == "image/webp"
-    assert visitor.get(nominee["media_url"], headers={"Range": "bytes=0-63"}).status_code == 206
+    assert visitor.get(nominee["poster_url"]).status_code == 401
+    assert participant.get(nominee["poster_url"]).headers["content-type"] == "image/webp"
+    assert visitor.get(nominee["media_url"], headers={"Range": "bytes=0-63"}).status_code == 401
+    assert participant.get(nominee["media_url"], headers={"Range": "bytes=0-63"}).status_code == 206

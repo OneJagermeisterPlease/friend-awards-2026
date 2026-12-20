@@ -31,18 +31,20 @@ def create_nominee(client, nomination: int, title: str):
 
 
 def test_voting_from_draft_to_final_results(organizer, participant, visitor, monkeypatch):
-    assert visitor.get("/api/nominations").status_code == 409
+    assert visitor.get("/api/nominations").status_code == 200
     assert organizer.post("/api/admin/season/schedule").status_code == 409
     nomination = create_nomination(organizer, "Поездка года")
     assets = [create_nominee(organizer, nomination, title) for title in ("К морю", "В лес")]
     other_nomination = create_nomination(organizer, "Мем года")
     other = create_nominee(organizer, other_nomination, "Ёж")
     create_nominee(organizer, other_nomination, "Кот")
-    assert visitor.get(assets[0]["media_url"]).status_code == 404
+    assert visitor.get(assets[0]["media_url"]).status_code == 401
     assert organizer.post("/api/admin/season/schedule").json()["state"] == "voting"
     public = visitor.get("/api/nominations").json()
-    assert public[0]["nominees"] == assets
-    assert visitor.get(assets[0]["media_url"]).headers["content-type"] == "image/webp"
+    assert public[0]["nominees"] == []
+    assert participant.get("/api/nominations").json()[0]["nominees"] == assets
+    assert visitor.get(assets[0]["media_url"]).status_code == 401
+    assert participant.get(assets[0]["media_url"]).headers["content-type"] == "image/webp"
     assert organizer.delete(f"/api/admin/nominations/{nomination}").status_code == 409
     vote_url = f"/api/nominations/{nomination}/vote"
     choice = {"choices": [{"place": 1, "nominee_id": assets[0]["id"]}]}

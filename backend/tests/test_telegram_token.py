@@ -39,7 +39,7 @@ def test_sign_in_requires_telegram_signature_and_audience(monkeypatch):
         return httpx.Response(200, json=payload, request=httpx.Request("POST", url))
 
     monkeypatch.setattr(telegram.httpx, "post", post)
-    assert telegram.exchange_identity("code", "verifier") == ("test-sub", "Участник")
+    assert telegram.exchange_identity("code", "verifier") == ("test-sub", "Участник", None)
     claims["aud"] = "different-client"
     with pytest.raises(Problem, match="telegram_failed"):
         telegram.exchange_identity("code", "verifier")

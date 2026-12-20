@@ -47,7 +47,7 @@ def nomination_view(
         "title": nomination.title,
         "description": nomination.description,
         "position": nomination.position,
-        "icon_url": media_url(nomination.icon_key),
+        "icon_url": media_url(nomination.icon_key or nomination.generated_icon_key),
         "frame": {"style": nomination.frame_style, "follows_cursor": nomination.frame_motion},
         "nominees": nominees,
         "vote": next((c["nominee_id"] for c in ballot if c["place"] == 1), None),
@@ -62,7 +62,9 @@ def nomination_view(
     return result
 
 
-def catalog(db: Session, user_id: int | None, admin: bool = False) -> list[dict]:
+def catalog(
+    db: Session, user_id: int | None, admin: bool = False, include_nominees: bool = True
+) -> list[dict]:
     nominations = db.scalars(
         select(Nomination)
         .where(Nomination.season_id == SEASON_ID)
@@ -74,7 +76,7 @@ def catalog(db: Session, user_id: int | None, admin: bool = False) -> list[dict]
         .join(Nomination)
         .where(Nomination.season_id == SEASON_ID)
         .order_by(Nominee.position, Nominee.id)
-    ):
+    ) if include_nominees else ():
         nominees[nominee.nomination_id].append(nominee_view(nominee))
     votes: dict[int, list[dict]] = defaultdict(list)
     if user_id is not None:

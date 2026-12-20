@@ -28,7 +28,7 @@ def authorization_url(state: str, verifier: str) -> str:
     return f"{TELEGRAM_ISSUER}/auth?{urlencode(fields)}"
 
 
-def exchange_identity(code: str, verifier: str) -> tuple[str, str]:
+def exchange_identity(code: str, verifier: str) -> tuple[str, str, str | None]:
     try:
         response = httpx.post(
             f"{TELEGRAM_ISSUER}/token",
@@ -56,6 +56,9 @@ def exchange_identity(code: str, verifier: str) -> tuple[str, str]:
         if not isinstance(subject, str) or not 1 <= len(subject) <= 160:
             raise ValueError("Invalid subject")
         name = claims.get("name") or claims.get("preferred_username") or "Участник Telegram"
-        return subject, str(name).strip()[:120] or "Участник Telegram"
+        username = claims.get("preferred_username")
+        return subject, str(name).strip()[:120] or "Участник Telegram", (
+            username if isinstance(username, str) else None
+        )
     except (httpx.HTTPError, jwt.PyJWTError, ValueError, TypeError, KeyError) as error:
         raise Problem(502, "telegram_failed") from error

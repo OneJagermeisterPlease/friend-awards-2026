@@ -12,8 +12,11 @@
 	}
 
 	handle_path /_awards_media/* {
+		forward_auth api:8096 {
+			uri /api/media-access{path}
+		}
 		root * /media
-		header Cache-Control "private, no-cache"
+		header Cache-Control "private, no-store"
 		file_server
 	}
 

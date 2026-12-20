@@ -32,7 +32,7 @@ def test_rank_reorder_replace_remove_and_close(organizer, participant, visitor):
         assert response.json() == choices(*ballot)
         assert participant.get("/api/nominations").json()[0]["ballot"] == choices(*ballot)["choices"]
     assert participant.put(url, json=choices(*ids[:3])).status_code == 200
-    assert visitor.get("/api/results").status_code == 409
+    assert visitor.get("/api/results").status_code == 401
     assert participant.get("/api/admin/results").status_code == 403
     assert visitor.post("/api/admin/season/close").status_code == 401
     assert participant.post("/api/admin/season/close").status_code == 403
@@ -42,7 +42,8 @@ def test_rank_reorder_replace_remove_and_close(organizer, participant, visitor):
     closed = organizer.post("/api/admin/season/close")
     assert closed.status_code == 200 and closed.json()["state"] == "closed"
     assert organizer.post("/api/admin/season/close").status_code == 200
-    podium = visitor.get("/api/results").json()[0]["podium"]
+    assert visitor.get("/api/results").status_code == 401
+    podium = participant.get("/api/results").json()[0]["podium"]
     assert [(n["rank"], n["points"], n["first_places"]) for n in podium] == [(1, 3, 1), (2, 2, 0), (3, 1, 0)]
     for payload in (choices(), choices(*ids[:3])):
         assert participant.put(url, json=payload).status_code == 409

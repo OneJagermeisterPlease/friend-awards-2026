@@ -4,8 +4,9 @@ from uuid import uuid4
 
 import boto3
 from botocore.config import Config
-from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, Response
 
+from .bucket_media import serve_bucket
 from .errors import Problem
 from .settings import settings
 
@@ -49,24 +50,19 @@ class MediaStore:
         else:
             (settings.storage_dir / key).unlink(missing_ok=True)
 
-    def serve(self, key: str):
+    def serve(self, key: str, range_header: str | None = None):
         if not MEDIA_KEY.fullmatch(key):
             raise Problem(404, "not_found")
         content_type = TYPES[key.rsplit(".", 1)[1]]
         if settings.storage_bucket:
-            url = self.client.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": settings.storage_bucket, "Key": key},
-                ExpiresIn=300,
-            )
-            return RedirectResponse(url, headers={"Cache-Control": "private, no-store"})
+            return serve_bucket(self.client, key, content_type, range_header)
         path = settings.storage_dir / key
         if not path.is_file():
             raise Problem(404, "not_found")
         if settings.media_accel_redirect:
             return Response(headers={
                 "X-Accel-Redirect": f"/_awards_media/{key}",
-                "Cache-Control": "private, no-cache",
+                "Cache-Control": "private, no-store",
             })
         return FileResponse(
             path, media_type=content_type, headers={"Cache-Control": "private, no-store"}

@@ -3,6 +3,7 @@ import { useSite } from '../SiteContext'
 import type { Overview } from '../types'
 import { Notice } from '../ui'
 import { useResource } from '../useResource'
+import { AccessList } from './AccessList'
 import { AdminResults } from './AdminResults'
 import { AdminMusic } from './AdminMusic'
 import { AdminSuggestions } from './AdminSuggestions'
@@ -33,6 +34,7 @@ export function Admin() {
         <NavLink to="/admin/nominations">Номинации</NavLink>
         <NavLink to="/admin/suggestions">Предложения</NavLink>
         <NavLink to="/admin/invitations">Приглашения</NavLink>
+        <NavLink to="/admin/access">Доступ</NavLink>
         <NavLink to="/admin/music">Музыка</NavLink>
         <NavLink to="/admin/results">Итоги</NavLink>
       </nav>
@@ -58,6 +60,7 @@ export function Admin() {
             }
           />
           <Route path="invitations" element={<Invites />} />
+          <Route path="access" element={<AccessList />} />
           <Route path="music" element={<AdminMusic />} />
           <Route
             path="suggestions"

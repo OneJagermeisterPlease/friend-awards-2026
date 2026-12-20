@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Response, UploadFile
+from fastapi import APIRouter, Form, Request, Response, UploadFile
 
 from .audio import encode_audio
 from .bonus_music import find_track, list_tracks, remove_track, save_track, track_view
@@ -66,8 +66,8 @@ def read_playlist(db: Database, response: Response) -> list[BonusTrackView]:
 
 
 @router.get("/music/bonus")
-def play_track(db: Database, v: str | None = None):
+def play_track(request: Request, db: Database, v: str | None = None):
     track = find_track(db, get_season(db).id, v)
     if track is None:
         raise Problem(404, "not_found")
-    return storage.serve(track.key)
+    return storage.serve(track.key, request.headers.get("range"))

@@ -15,7 +15,7 @@ def test_bot_records_private_start_idempotently_and_persists_cursor():
         record_updates(db, updates)
     with SessionFactory.begin() as db:
         record_updates(db, updates)
-        assert db.scalar(select(func.count()).select_from(TelegramContact)) == 1
+        assert db.scalar(select(func.count()).select_from(TelegramContact)) == 2
         assert db.get(TelegramContact, "1234567890123") is not None
         assert db.get(TelegramPollState, 1).next_update == 6
         assert db.get(TelegramPollState, 1).checked_at is not None

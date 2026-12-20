@@ -1,6 +1,11 @@
+import logging
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.concurrency import run_in_threadpool
 
+from .request_policy import admit, observe
 from .settings import settings
 
 
@@ -16,7 +21,15 @@ async def api_safety(request: Request, call_next):
             return respond(411, "length_required")
         if int(length) > settings.upload_limit + 65536:
             return respond(413, "file_too_large")
-    response = await call_next(request)
+    if request.url.path != "/api/health" and not await run_in_threadpool(admit, request):
+        response = respond(429, "rate_limited")
+        response.headers["Retry-After"] = "60"
+    else:
+        response = await call_next(request)
+    try:
+        await run_in_threadpool(observe, request, response.status_code)
+    except SQLAlchemyError:
+        logging.getLogger(__name__).warning("Не удалось поставить уведомление в очередь")
     response.headers.setdefault("Cache-Control", "private, no-store")
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"

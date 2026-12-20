@@ -79,11 +79,13 @@ def callback(
         db.commit()
         if attempt is None or not code or not settings.telegram_configured:
             raise Problem(400, "login_expired")
-        subject, name = exchange_identity(code, attempt.verifier)
-        user = enter_identity(db, TELEGRAM_ISSUER, subject, name, attempt.invite_hash)
+        subject, name, username = exchange_identity(code, attempt.verifier)
+        request.state.telegram_subject = subject
+        user = enter_identity(db, TELEGRAM_ISSUER, subject, name, attempt.invite_hash, username)
         response = RedirectResponse(attempt.destination, status_code=303)
         issue_session(db, response, user, request.cookies.get(SESSION_COOKIE))
     except Problem as error:
+        request.state.problem = error.detail
         db.rollback()
         response = RedirectResponse(f"/login?error={error.detail}", status_code=303)
     response.delete_cookie(STATE_COOKIE, path="/api/auth/telegram", secure=settings.secure_cookies)

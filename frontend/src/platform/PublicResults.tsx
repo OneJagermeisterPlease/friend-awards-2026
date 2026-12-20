@@ -1,3 +1,4 @@
+import { GuestNominees } from './GuestNominees'
 import { useSite } from './SiteContext'
 import { ResultCards } from './Results'
 import type { Result } from './types'
@@ -5,13 +6,15 @@ import { Notice } from './ui'
 import { useResource } from './useResource'
 
 export function PublicResults() {
-  const { season } = useSite()
+  const { season, session } = useSite()
   const event = season.data
   const ready =
     event &&
     (event.state === 'closed' || event.state === 'published') &&
     Date.parse(event.server_time) >= Date.parse(event.results_available_at)
-  const resource = useResource<Result[]>(ready ? '/api/results' : null)
+  const resource = useResource<Result[]>(
+    ready && session.data?.user ? '/api/results' : null,
+  )
   return (
     <main className="page stack">
       <section className="panel stack">
@@ -34,7 +37,8 @@ export function PublicResults() {
           {resource.error}
         </Notice>
       )}
-      {ready && !resource.data && !resource.error && (
+      {ready && !session.data?.user && <GuestNominees />}
+      {ready && session.data?.user && !resource.data && !resource.error && (
         <Notice>Считаем голоса…</Notice>
       )}
       {resource.data && <ResultCards results={resource.data} final />}

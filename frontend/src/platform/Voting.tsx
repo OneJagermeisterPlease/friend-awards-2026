@@ -15,21 +15,10 @@ export function Voting() {
   const { season, session } = useSite()
   const event = season.data
   const user = session.data?.user
-  const hiddenDraft = event?.state === 'draft' && !user?.admin
   const catalog = useResource<Nomination[]>(
-    event && !hiddenDraft ? '/api/nominations' : null,
+    event ? `/api/nominations?audience=${user ? 'member' : 'guest'}` : null,
   )
 
-  if (hiddenDraft) {
-    return (
-      <main className="page nomination-page nomination-page--draft">
-        <NominationHero>
-          <p>Организатор ещё готовит номинации.</p>
-        </NominationHero>
-        {!id && user && <SuggestionForm />}
-      </main>
-    )
-  }
   if (!event || !catalog.data) {
     const error = catalog.error || season.error
     return (
@@ -97,7 +86,9 @@ export function Voting() {
           {catalog.error}
         </Notice>
       )}
-      {event.state === 'draft' && <Notice>Предпросмотр организатора</Notice>}
+      {event.state === 'draft' && user?.admin && (
+        <Notice>Предпросмотр организатора</Notice>
+      )}
       {catalog.data.length ? (
         <>
           {user?.can_vote && (
@@ -125,6 +116,7 @@ export function Voting() {
                 />
                 <div className="nomination-card__copy">
                   <h2>{nomination.title}</h2>
+                  {nomination.description && <p>{nomination.description}</p>}
                   {nomination.ballot.length > 0 && (
                     <span className="saved-vote">Топ-3 сохранён</span>
                   )}

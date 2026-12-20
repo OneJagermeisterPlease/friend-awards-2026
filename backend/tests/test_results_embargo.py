@@ -62,7 +62,7 @@ def test_existing_final_results_become_public_after_deadline(organizer, particip
     set_clock(monkeypatch, DEADLINE)
     assert participant.get("/api/season").json()["state"] == "published"
     assert organizer.get("/api/results").status_code == 200
-    assert visitor.get("/api/results").status_code == 200
+    assert visitor.get("/api/results").status_code == 401
     assert participant.get("/api/results").status_code == 200
     assert visitor.get("/api/admin/results").status_code == 401
     assert participant.get("/api/admin/results").status_code == 403

@@ -10,7 +10,7 @@ class TelegramContact(Base):
     __tablename__ = "telegram_contacts"
 
     telegram_id: Mapped[str] = mapped_column(String(160), primary_key=True)
-    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TelegramPollState(Base):
